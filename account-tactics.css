@@ -30,3 +30,12 @@ body:not(.planned-mode) #ctPlannedPanel{display:none!important}
 .ct-auth-tab-indicator{background:#617966!important;border-color:#8ba28f!important}
 .ct-auth-tabs button,.ct-auth-tabs button.active{color:#fff!important}
 .ct-auth-fields label[hidden]{display:none!important}
+
+/* Keep the complete side menu scrollable and leave the account list visible in Settings. */
+.app-sidebar{box-sizing:border-box;height:100vh;height:100dvh;overflow:hidden}
+.app-sidebar nav{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:start;padding:0 4px 5px 0;scrollbar-width:thin;scrollbar-color:#8d7aa2 #201a29}
+.app-sidebar nav::-webkit-scrollbar{width:6px}
+.app-sidebar nav::-webkit-scrollbar-track{background:#201a29;border-radius:8px}
+.app-sidebar nav::-webkit-scrollbar-thumb{background:#8d7aa2;border-radius:8px}
+.app-sidebar .sidebar-head,.app-sidebar .sidebar-foot{flex:0 0 auto}
+body.settings-mode #pn>.card#ctAccountCard{display:block!important}

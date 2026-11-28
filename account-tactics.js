@@ -230,13 +230,13 @@
     const planned = document.createElement("section");
     planned.id = "ctPlannedPanel";
     planned.className = "card ct-planned-panel";
-    planned.innerHTML = '<div class="cardhead"><span class="cardtitle">Planned updates</span><span class="eyebrow">Your roadmap</span></div><p class="sub">A list of features you want to add next. Tell me your next idea and I will add it here when I update the trainer.</p><div class="ct-roadmap-empty"><span aria-hidden="true">✦</span><strong>No planned updates yet</strong><p>Your next request can become the first item on this list.</p></div>';
+    planned.innerHTML = '<div class="cardhead"><span class="cardtitle">Host to-do list</span><span class="eyebrow">Still to do</span></div><p class="sub">This list shows the changes the host still wants to make. Tell me what should be added and I can put it here in a future update.</p><div class="ct-roadmap-empty"><span aria-hidden="true">✦</span><strong>Nothing to do yet</strong><p>The host’s next requested change can be added here.</p></div>';
     $id("pn").append(planned);
     if (nav) {
       nav.innerHTML = nav.innerHTML
         .replace('<span class="sidebar-label">SINGLEPLAYER</span>', '<span class="sidebar-label">SINGLEPLAYER</span><button type="button" data-mode="tactics"><span class="nav-icon">✦</span><span>Tactics training</span></button>')
         .replace('<span class="sidebar-label">PERSONALIZE</span>', '<span class="sidebar-label">EXTRAS</span>');
-      nav.insertAdjacentHTML("beforeend", '<div class="sidebar-group"><span class="sidebar-label">MY PLANS</span><button type="button" data-mode="planned"><span class="nav-icon">✦</span><span>Planned updates</span></button></div>');
+      nav.insertAdjacentHTML("beforeend", '<div class="sidebar-group"><span class="sidebar-label">HOST TO-DO</span><button type="button" data-mode="planned"><span class="nav-icon">✦</span><span>Host to-do list</span></button></div>');
     }
     const logout = $id("ctLogout");
     logout.addEventListener("click", logoutAccount);
