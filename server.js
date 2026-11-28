@@ -1,60 +1,269 @@
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
+const crypto = require("node:crypto");
 const zlib = require("node:zlib");
 
 const ROOT = __dirname;
+const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, ".data");
+const DATA_FILE = path.join(DATA_DIR, "accounts.json");
 const PORT = Number(process.env.PORT || 3000);
+const SESSION_NAME = "ct_session";
+const DAY = 24 * 60 * 60 * 1000;
+const MAX_BODY = 1024 * 1024;
 const MIME = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg", ".mp3": "audio/mpeg", ".svg": "image/svg+xml", ".ico": "image/x-icon",
   ".json": "application/json; charset=utf-8", ".txt": "text/plain; charset=utf-8"
 };
+let db = { users: {}, sessions: {} };
+let writeChain = Promise.resolve();
+const attempts = new Map();
 
-const server = http.createServer((req, res) => {
-  if (req.method !== "GET" && req.method !== "HEAD") {
-    res.writeHead(405, { "Content-Type": "text/plain; charset=utf-8", "Allow": "GET, HEAD" });
-    return res.end("Method not allowed");
+function sendJson(res, status, payload, extraHeaders) {
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    ...extraHeaders
+  });
+  res.end(JSON.stringify(payload));
+}
+function cookieOptions(req, maxAge) {
+  const secure = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim() === "https";
+  return SESSION_NAME + "=; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + maxAge + (secure ? "; Secure" : "");
+}
+function setCookie(req, res, token, maxAge) {
+  const secure = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim() === "https";
+  res.setHeader("Set-Cookie", SESSION_NAME + "=" + token + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + maxAge + (secure ? "; Secure" : ""));
+}
+function setSessionCookie(req, res, token) {
+  const secure = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim() === "https";
+  res.setHeader("Set-Cookie", SESSION_NAME + "=" + token + "; Path=/; HttpOnly; SameSite=Lax" + (secure ? "; Secure" : ""));
+}
+function clearCookie(req, res) { res.setHeader("Set-Cookie", cookieOptions(req, 0)); }
+function parseCookies(header) {
+  const out = {};
+  for (const part of String(header || "").split(";")) {
+    const index = part.indexOf("=");
+    if (index > 0) out[part.slice(0, index).trim()] = decodeURIComponent(part.slice(index + 1).trim());
   }
+  return out;
+}
+function tokenHash(token) { return crypto.createHash("sha256").update(token).digest("hex"); }
+function publicUser(user) { return { username: user.username, displayName: user.displayName }; }
+function currentUser(req) {
+  const token = parseCookies(req.headers.cookie)[SESSION_NAME];
+  if (!token) return null;
+  const hash = tokenHash(token);
+  const session = db.sessions[hash];
+  if (!session || session.expiresAt <= Date.now()) {
+    if (session) delete db.sessions[hash];
+    return null;
+  }
+  return db.users[session.usernameKey] || null;
+}
+function safeProgress(input) {
+  const result = {};
+  if (!input || typeof input !== "object" || Array.isArray(input)) return result;
+  for (const [key, value] of Object.entries(input)) {
+    if (!/^ct(?:_|$)/.test(key) || /^ct_auth_/.test(key) || typeof value !== "string") continue;
+    if (value.length > 220000) continue;
+    result[key] = value;
+  }
+  return result;
+}
+async function saveDb() {
+  const content = JSON.stringify(db);
+  writeChain = writeChain.then(async () => {
+    await fs.promises.mkdir(DATA_DIR, { recursive: true });
+    const temp = DATA_FILE + ".tmp";
+    await fs.promises.writeFile(temp, content, { mode: 0o600 });
+    await fs.promises.rename(temp, DATA_FILE);
+  });
+  return writeChain;
+}
+async function readBody(req) {
+  let body = "";
+  for await (const chunk of req) {
+    body += chunk;
+    if (Buffer.byteLength(body) > MAX_BODY) throw Object.assign(new Error("Request is too large."), { status: 413 });
+  }
+  try { return body ? JSON.parse(body) : {}; }
+  catch { throw Object.assign(new Error("Invalid JSON request."), { status: 400 }); }
+}
+function sameOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try { return new URL(origin).host === req.headers.host; } catch { return false; }
+}
+function allowedAttempt(req, res) {
+  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  const key = forwarded || req.socket.remoteAddress || "unknown";
+  const now = Date.now();
+  let record = attempts.get(key);
+  if (!record || now - record.started > 15 * 60 * 1000) record = { started: now, count: 0 };
+  record.count++;
+  attempts.set(key, record);
+  if (record.count <= 15) return true;
+  sendJson(res, 429, { error: "Too many tries. Please wait a little and try again." });
+  return false;
+}
+function cleanText(value, max) {
+  return String(value || "").normalize("NFKC").replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, max);
+}
+function createSession(req, res, user, remember) {
+  const token = crypto.randomBytes(32).toString("base64url");
+  const hash = tokenHash(token);
+  const lifetime = remember ? 30 * DAY : 12 * 60 * 60 * 1000;
+  db.sessions[hash] = { usernameKey: user.username.toLowerCase(), expiresAt: Date.now() + lifetime };
+  if (remember) setCookie(req, res, token, Math.floor(lifetime / 1000));
+  else setSessionCookie(req, res, token);
+}
+function pruneSessions() {
+  const now = Date.now();
+  for (const [key, value] of Object.entries(db.sessions)) {
+    if (!value || value.expiresAt <= now || !db.users[value.usernameKey]) delete db.sessions[key];
+  }
+}
+async function handleApi(req, res, url) {
+  if (req.method !== "GET" && !sameOrigin(req)) return sendJson(res, 403, { error: "Request origin was rejected." });
+  if (url.pathname === "/api/register" && req.method === "POST") {
+    if (!allowedAttempt(req, res)) return;
+    const body = await readBody(req);
+    const username = cleanText(body.username, 24);
+    const displayName = cleanText(body.displayName, 32);
+    const password = String(body.password || "");
+    if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) return sendJson(res, 400, { error: "Choose a username with 3–24 letters, numbers, or underscores." });
+    if (displayName.length < 1) return sendJson(res, 400, { error: "Enter a display name." });
+    if (password.length < 8 || password.length > 128) return sendJson(res, 400, { error: "Use a password with 8–128 characters." });
+    const key = username.toLowerCase();
+    if (db.users[key]) return sendJson(res, 409, { error: "That username is already in use." });
+    const salt = crypto.randomBytes(16);
+    const passwordHash = crypto.scryptSync(password, salt, 64);
+    const user = {
+      username, displayName, salt: salt.toString("hex"), passwordHash: passwordHash.toString("hex"),
+      createdAt: new Date().toISOString(), progress: safeProgress(body.progress)
+    };
+    db.users[key] = user;
+    createSession(req, res, user, body.remember === true);
+    await saveDb();
+    pruneSessions();
+    return sendJson(res, 201, { user: publicUser(user), progress: user.progress });
+  }
+  if (url.pathname === "/api/login" && req.method === "POST") {
+    if (!allowedAttempt(req, res)) return;
+    const body = await readBody(req);
+    const key = cleanText(body.username, 24).toLowerCase();
+    const user = db.users[key];
+    const password = String(body.password || "");
+    let valid = false;
+    if (user && password.length <= 128) {
+      const proposed = crypto.scryptSync(password, Buffer.from(user.salt, "hex"), 64);
+      const expected = Buffer.from(user.passwordHash, "hex");
+      valid = proposed.length === expected.length && crypto.timingSafeEqual(proposed, expected);
+    } else {
+      crypto.scryptSync(password.slice(0, 128), Buffer.alloc(16), 64);
+    }
+    if (!valid) return sendJson(res, 401, { error: "Username or password is incorrect." });
+    createSession(req, res, user, body.remember === true);
+    await saveDb();
+    return sendJson(res, 200, { user: publicUser(user), progress: user.progress || {} });
+  }
+  if (url.pathname === "/api/logout" && req.method === "POST") {
+    const token = parseCookies(req.headers.cookie)[SESSION_NAME];
+    if (token) delete db.sessions[tokenHash(token)];
+    await saveDb();
+    clearCookie(req, res);
+    return sendJson(res, 200, { ok: true });
+  }
+  if (url.pathname === "/api/me" && req.method === "GET") {
+    const user = currentUser(req);
+    if (!user) { clearCookie(req, res); return sendJson(res, 401, { error: "Please sign in." }); }
+    return sendJson(res, 200, { user: publicUser(user) });
+  }
+  const user = currentUser(req);
+  if (!user) return sendJson(res, 401, { error: "Please sign in again." });
+  const key = user.username.toLowerCase();
+  if (url.pathname === "/api/users" && req.method === "GET") {
+    const users = Object.values(db.users).map(publicUser).sort((a, b) =>
+      a.displayName.localeCompare(b.displayName, undefined, { sensitivity: "base" }) ||
+      a.username.localeCompare(b.username, undefined, { sensitivity: "base" }));
+    return sendJson(res, 200, { users });
+  }
+  if (url.pathname === "/api/progress" && req.method === "GET") {
+    return sendJson(res, 200, { progress: user.progress || {} });
+  }
+  if (url.pathname === "/api/progress" && req.method === "PUT") {
+    const body = await readBody(req);
+    user.progress = safeProgress(body.progress);
+    user.progressUpdatedAt = new Date().toISOString();
+    await saveDb();
+    return sendJson(res, 200, { ok: true });
+  }
+  return sendJson(res, 404, { error: "API route not found." });
+}
 
+async function serveStatic(req, res, url) {
   let pathname;
-  try { pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname); }
+  try { pathname = decodeURIComponent(url.pathname); }
   catch { res.writeHead(400); return res.end("Invalid path"); }
-
   const relative = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
   const file = path.resolve(ROOT, relative);
-  if (file !== ROOT && !file.startsWith(ROOT + path.sep)) {
-    res.writeHead(403);
-    return res.end("Forbidden");
-  }
-
-  fs.stat(file, (error, stat) => {
-    if (error || !stat.isFile()) { res.writeHead(404); return res.end("Not found"); }
-
-    const name = path.basename(file);
-    const contentType = MIME[path.extname(file).toLowerCase()] || "application/octet-stream";
-    const compressible = /^(text\/|application\/(javascript|json))/.test(contentType);
-    const acceptsGzip = /(?:^|,)\s*gzip\s*(?:,|$)/i.test(req.headers["accept-encoding"] || "");
-    const gzip = compressible && acceptsGzip && stat.size > 512;
-
-    res.writeHead(200, {
-      "Content-Type": contentType,
-      "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "strict-origin-when-cross-origin",
-      "Cache-Control": name === "index.html" || name === "service-worker.js"
-        ? "no-cache"
-        : "public, max-age=86400",
-      ...(gzip ? { "Content-Encoding": "gzip", "Vary": "Accept-Encoding" } : {}),
-      ...(name === "service-worker.js" ? { "Service-Worker-Allowed": "/" } : {})
-    });
-
-    if (req.method === "HEAD") return res.end();
-    const stream = fs.createReadStream(file);
-    stream.on("error", () => { if (!res.headersSent) res.writeHead(500); res.destroy(); });
-    if (gzip) stream.pipe(zlib.createGzip({ level: zlib.constants.Z_BEST_SPEED })).pipe(res);
-    else stream.pipe(res);
+  if (file !== ROOT && !file.startsWith(ROOT + path.sep)) { res.writeHead(403); return res.end("Forbidden"); }
+  let stat;
+  try { stat = await fs.promises.stat(file); } catch { res.writeHead(404); return res.end("Not found"); }
+  if (!stat.isFile()) { res.writeHead(404); return res.end("Not found"); }
+  const name = path.basename(file);
+  const contentType = MIME[path.extname(file).toLowerCase()] || "application/octet-stream";
+  const compressible = /^(text\/|application\/(javascript|json))/.test(contentType);
+  const acceptsGzip = /(?:^|,)\s*gzip\s*(?:,|$)/i.test(req.headers["accept-encoding"] || "");
+  const gzip = compressible && acceptsGzip && stat.size > 512;
+  res.writeHead(200, {
+    "Content-Type": contentType,
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Cache-Control": name === "index.html" || name === "service-worker.js" ? "no-cache" : "public, max-age=86400",
+    ...(gzip ? { "Content-Encoding": "gzip", "Vary": "Accept-Encoding" } : {}),
+    ...(name === "service-worker.js" ? { "Service-Worker-Allowed": "/" } : {})
   });
-});
+  if (req.method === "HEAD") return res.end();
+  const stream = fs.createReadStream(file);
+  stream.on("error", () => { if (!res.headersSent) res.writeHead(500); res.destroy(); });
+  if (gzip) stream.pipe(zlib.createGzip({ level: zlib.constants.Z_BEST_SPEED })).pipe(res);
+  else stream.pipe(res);
+}
 
-server.listen(PORT, "0.0.0.0", () => console.log("Chess Trainer listening on port", PORT));
+async function loadDb() {
+  await fs.promises.mkdir(DATA_DIR, { recursive: true });
+  try {
+    const loaded = JSON.parse(await fs.promises.readFile(DATA_FILE, "utf8"));
+    if (loaded && loaded.users && loaded.sessions) db = loaded;
+  } catch (error) {
+    if (error.code !== "ENOENT") console.error("Account database could not be loaded:", error.message);
+  }
+  pruneSessions();
+  await saveDb();
+}
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, "http://localhost");
+    if (url.pathname.startsWith("/api/")) {
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      return await handleApi(req, res, url);
+    }
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      res.writeHead(405, { "Content-Type": "text/plain; charset=utf-8", "Allow": "GET, HEAD" });
+      return res.end("Method not allowed");
+    }
+    return await serveStatic(req, res, url);
+  } catch (error) {
+    console.error("Request failed:", error && error.message);
+    if (!res.headersSent) sendJson(res, error.status || 500, { error: error.status ? error.message : "The request could not be completed." });
+    else res.destroy();
+  }
+});
+loadDb().then(() => server.listen(PORT, "0.0.0.0", () => console.log("Chess Trainer listening on port", PORT, "with account storage at", DATA_DIR)))
+  .catch(error => { console.error("Could not start Chess Trainer:", error); process.exitCode = 1; });

@@ -1,14 +1,17 @@
-const CACHE_NAME = "chess-trainer-6.9.5-offline-fast-load";
+const CACHE_NAME = "chess-trainer-7.0.0-accounts-tactics";
 const APP_ROOT = self.registration.scope;
 const APP_INDEX = new URL("index.html", APP_ROOT).href;
 const CORE = [
   APP_ROOT,
   APP_INDEX,
-  new URL("favicon.svg?v=6.9.5", APP_ROOT).href,
-  new URL("favicon.png?v=6.9.5", APP_ROOT).href,
+  new URL("favicon.svg?v=7.0.0", APP_ROOT).href,
+  new URL("favicon.png?v=7.0.0", APP_ROOT).href,
   new URL("favicon.ico", APP_ROOT).href,
   new URL("vendor/qrcode.min.js", APP_ROOT).href,
-  new URL("vendor/jsQR.js", APP_ROOT).href
+  new URL("vendor/jsQR.js", APP_ROOT).href,
+  new URL("account-tactics.css?v=7.0.0", APP_ROOT).href,
+  new URL("account-tactics.js?v=7.0.0", APP_ROOT).href,
+  new URL("tactics.json", APP_ROOT).href
 ];
 
 self.addEventListener("install", event => {
@@ -33,6 +36,8 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  // Authenticated responses must never enter the shared offline cache.
+  if (url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
     event.respondWith((async () => {

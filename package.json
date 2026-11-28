@@ -1,8 +1,8 @@
 {
-  "name": "chess-trainer-opening-success-variants",
-  "version": "6.9.5",
+  "name": "chess-trainer-accounts-tactics",
+  "version": "7.0.0",
   "private": true,
-  "description": "Chess trainer with freeboard mode, fast offline loading and compressed delivery",
+  "description": "Chess trainer with offline tactics and account based progress",
   "scripts": {
     "start": "node server.js"
   },

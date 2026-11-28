@@ -1,8 +1,21 @@
-Chess Trainer 6.9.5 — Offline & Fast Loading
+Chess Trainer 7.0.0 — Accounts and tactics
 
-- After one successful online load, the app shell and required local files are saved for offline use.
-- On return visits the saved page opens immediately; online updates happen in the background.
-- If there is no saved page yet, the first network attempt gives up after a short wait instead of hanging for a long time.
-- Text files are compressed by the server to reduce download time.
+WHAT CHANGED
+- Added 1,999 distinct Lichess puzzle positions with recorded solution lines, difficulty ratings, and tactical themes. The set includes a second sample with a much broader endgame selection.
+- Added progressive tactics training with rating, level, streak, accuracy, hints, line reveal, and motif filters. Progress is stored with the account and cached on this device.
+- Added account registration and sign-in. Usernames are unique; display names may repeat. Passwords are never stored in plain text; the server stores a salted scrypt hash.
+- Added a 30-day sign-in option. If it is unchecked, the browser session is shorter-lived.
+- Added a signed-in player list in Extras > Settings. Each row shows the display name and the username below it.
+- Added server API routes for accounts and progress, plus a persistent JSON account store.
+- Offline app caching now includes the tactics set and account/tactics interface files. Sign-in, the player list, and cross-device sync require a connection to the server; already cached puzzles and progress remain usable offline on that device.
 
-Offline setup: open the deployed page while online and leave it open briefly so the offline copy can finish saving. Then try turning off the connection and reloading. Browsers may need one refresh after a new deployment to install the updated offline copy.
+RAILWAY STORAGE
+For account records to survive a redeploy or restart, add a Railway Volume to this service and mount it at /data. Add the service variable DATA_DIR=/data. Without a volume, account records are kept in the container filesystem and may be lost on redeploy. Use the included Dockerfile and deploy this folder as the project root.
+
+LOCAL START
+Run npm start in this folder, then open the local URL shown by your Node server. To keep local account data, the server creates .data/accounts.json beside the app. Do not upload that file publicly.
+
+PUZZLE SOURCE
+Puzzle positions, solution lines, ratings, and themes are from the Lichess public puzzle database sample hosted by aKevinM and are used under the public-domain terms of the original Lichess data.
+Samples: https://github.com/aKevinM/Lichess-Puzzles-Analysis (cleaned and uncleaned sample files)
+Official database: https://database.lichess.org/#puzzles
