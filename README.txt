@@ -1,6 +1,7 @@
-Chess Trainer 7.1.5 — Accounts and tactics
+Chess Trainer 7.1.6 — Accounts and tactics
 
 WHAT CHANGED
+- Renamed the tactics line-reveal button to Solution and arranged controls as Hint, Solution, Restart puzzle, Next puzzle.
 - Removed the old opening-trainer Solution and Restart buttons and added a working Restart puzzle control to tactics training.
 - Improved move animation matching so opponent moves animate reliably; dragged moves follow the cursor and do not animate again on release, while click-to-move remains animated.
 - Added 1,999 distinct Lichess puzzle positions with recorded solution lines, difficulty ratings, and tactical themes. The set includes a second sample with a much broader endgame selection.
