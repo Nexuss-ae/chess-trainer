@@ -18,7 +18,8 @@
   let tacticMoveIndex = 0;
   let tacticMistakes = 0;
   let tacticHints = 0;
-  let tacticAutoTimer = null;\n  const tacticInvalidIds = new Set();
+  let tacticAutoTimer = null;
+  const tacticInvalidIds = new Set();
   let tacticSolved = false;
   let tacticFilter = "all";
   const originalSubmitUserMove = submitUserMove;
@@ -122,7 +123,8 @@
     accountOffline = !!offline;
     const priorCache = readJson(AUTH_CACHE_KEY, null);
     const sameCachedUser = priorCache && priorCache.user && priorCache.user.username.toLowerCase() === user.username.toLowerCase();
-    const remembered = preserveExpiry && sameCachedUser ? priorCache.remembered !== false : remember !== false;\n    const expires = preserveExpiry && sameCachedUser ? priorCache.expiresAt : Date.now() + (remembered ? 30 * 24 * 60 * 60 * 1000 : 12 * 60 * 60 * 1000);
+    const remembered = preserveExpiry && sameCachedUser ? priorCache.remembered !== false : remember !== false;
+    const expires = preserveExpiry && sameCachedUser ? priorCache.expiresAt : Date.now() + (remembered ? 30 * 24 * 60 * 60 * 1000 : 12 * 60 * 60 * 1000);
     try {
       localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify({ user, expiresAt: expires, remembered }));
       localStorage.setItem(LAST_USER_KEY, user.username.toLowerCase());
