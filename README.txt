@@ -1,9 +1,9 @@
-Chess Trainer 7.1.6 — Accounts and tactics
+Chess Trainer 7.1.7 — Accounts and tactics
 
 WHAT CHANGED
 - Renamed the tactics line-reveal button to Solution and arranged controls as Hint, Solution, Restart puzzle, Next puzzle.
 - Removed the old opening-trainer Solution and Restart buttons and added a working Restart puzzle control to tactics training.
-- Improved move animation matching so opponent moves animate reliably; dragged moves follow the cursor and do not animate again on release, while click-to-move remains animated.
+- Rebuilt board movement visuals: click-to-move glides smoothly from its source square to the destination, while drag-and-drop follows the pointer and snaps into place immediately on release. Opponent and automatic moves glide too.
 - Added 1,999 distinct Lichess puzzle positions with recorded solution lines, difficulty ratings, and tactical themes. The set includes a second sample with a much broader endgame selection.
 - Added progressive tactics training with rating, level, streak, accuracy, hints, line reveal, and motif filters. Progress is stored with the account and cached on this device.
 - Added account registration and sign-in. Usernames are unique; display names may repeat. Passwords are never stored in plain text; the server stores a salted scrypt hash.
