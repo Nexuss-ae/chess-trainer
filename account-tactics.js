@@ -206,7 +206,7 @@
     const display = document.createElement("strong");
     display.textContent = accountUser.displayName;
     const username = document.createElement("small");
-    username.textContent = "@" + accountUser.username + (accountOffline ? " · offline" : "");
+    username.textContent = "@" + accountUser.username + (navigator.onLine ? " · online" : " · offline");
     host.append(display, username);
   }
   function installAccountUi() {
@@ -232,14 +232,23 @@
     planned.className = "card ct-planned-panel";
     planned.innerHTML = '<div class="cardhead"><span class="cardtitle">Host to-do list</span><span class="eyebrow">Still to do</span></div><p class="sub">This list shows the changes the host still wants to make. Tell me what should be added and I can put it here in a future update.</p><div class="ct-roadmap-empty"><span aria-hidden="true">✦</span><strong>Nothing to do yet</strong><p>The host’s next requested change can be added here.</p></div>';
     $id("pn").append(planned);
+    const usersPage = document.createElement("section");
+    usersPage.id = "ctUsersPage";
+    usersPage.className = "card ct-users-page";
+    usersPage.innerHTML = '<div class="cardhead"><span class="cardtitle">All users</span><button type="button" id="ctUsersRefresh" class="ct-users-refresh">Refresh</button></div><p class="sub">Everyone who has created an account appears here. Display names can repeat; usernames are unique.</p><div id="ctPublicUserList" class="ct-users" aria-live="polite"><span class="ct-user-empty">Loading users…</span></div>';
+    $id("pn").append(usersPage);
     if (nav) {
       nav.innerHTML = nav.innerHTML
         .replace('<span class="sidebar-label">SINGLEPLAYER</span>', '<span class="sidebar-label">SINGLEPLAYER</span><button type="button" data-mode="tactics"><span class="nav-icon">✦</span><span>Tactics training</span></button>')
         .replace('<span class="sidebar-label">PERSONALIZE</span>', '<span class="sidebar-label">EXTRAS</span>');
       nav.insertAdjacentHTML("beforeend", '<div class="sidebar-group"><span class="sidebar-label">HOST TO-DO</span><button type="button" data-mode="planned"><span class="nav-icon">✦</span><span>Host to-do list</span></button></div>');
+      nav.insertAdjacentHTML("beforeend", '<div class="sidebar-group"><span class="sidebar-label">COMMUNITY</span><button type="button" data-mode="users"><span class="nav-icon">♙</span><span>All users</span></button></div>');
     }
     const logout = $id("ctLogout");
     logout.addEventListener("click", logoutAccount);
+    $id("ctUsersRefresh").addEventListener("click", refreshPublicUsers);
+    window.addEventListener("online", () => { renderAccountChip(); if (activeMode === "users") refreshPublicUsers(); });
+    window.addEventListener("offline", () => { renderAccountChip(); if (activeMode === "users") refreshPublicUsers(); });
     $id("ctTacticFilter").addEventListener("change", event => { tacticFilter = event.target.value; loadNewTactic(true); });
     $id("ctTacticPace").addEventListener("change", () => loadNewTactic(true));
     $id("ctTacticHint").addEventListener("click", giveTacticHint);
@@ -252,34 +261,30 @@
     });
   }
 
+  async function loadSiteUsers(list) {
+    if (!list) return;
+    if (!navigator.onLine) { list.innerHTML = '<span class="ct-user-empty">Connect to the internet to load all users.</span>'; return; }
+    list.innerHTML = '<span class="ct-user-empty">Loading users…</span>';
+    try {
+      const result = await api("/api/users");
+      const users = Array.isArray(result.users) ? result.users : [];
+      list.replaceChildren();
+      if (!users.length) { const empty = document.createElement("span"); empty.className = "ct-user-empty"; empty.textContent = "No accounts yet."; list.append(empty); return; }
+      users.forEach(user => {
+        const row = document.createElement("div"); row.className = "ct-user-row";
+        const display = document.createElement("strong"); display.textContent = user.displayName;
+        const username = document.createElement("small"); username.textContent = "@" + user.username;
+        row.append(display, username); list.append(row);
+      });
+    } catch (_) { list.innerHTML = '<span class="ct-user-empty">Could not reach the user list. Make sure the latest server package is deployed.</span>'; }
+  }
+  async function refreshPublicUsers() { await loadSiteUsers($id("ctPublicUserList")); }
   async function updateAccountPanel() {
     if (!accountUser) return;
     $id("ctAccountDisplay").textContent = accountUser.displayName;
     $id("ctAccountUsername").textContent = "@" + accountUser.username;
     renderAccountChip();
-    const list = $id("ctUserList");
-    if (accountOffline) { list.innerHTML = '<span class="ct-user-empty">Player list is available while online.</span>'; return; }
-    try {
-      const { users } = await api("/api/users");
-      list.replaceChildren();
-      if (!users.length) {
-        const empty = document.createElement("span");
-        empty.className = "ct-user-empty";
-        empty.textContent = "No players yet.";
-        list.append(empty);
-      } else users.forEach(user => {
-        const row = document.createElement("div");
-        row.className = "ct-user-row";
-        const display = document.createElement("strong");
-        display.textContent = user.displayName;
-        const name = document.createElement("small");
-        name.textContent = "@" + user.username;
-        row.append(display, name);
-        list.append(row);
-      });
-    } catch (_) {
-      list.innerHTML = '<span class="ct-user-empty">Player list could not be loaded.</span>';
-    }
+    await loadSiteUsers($id("ctUserList"));
   }
   async function logoutAccount() {
     try { if (!accountOffline) await api("/api/logout", { method: "POST", body: "{}" }); } catch (_) {}
@@ -463,7 +468,7 @@
     hint = [];
     waitingForBranch = false;
     if (tacticAutoTimer) { clearTimeout(tacticAutoTimer); tacticAutoTimer = null; }
-    document.body.classList.remove("settings-mode", "scenario-mode", "bot-mode", "course-mode", "local-mode", "online-mode", "direct-mode", "free-mode", "planned-mode");
+    document.body.classList.remove("settings-mode", "scenario-mode", "bot-mode", "course-mode", "local-mode", "online-mode", "direct-mode", "free-mode", "planned-mode", "users-mode");
     document.body.classList.add("tactics-mode");
     $id("scenarioPanel").hidden = true;
     $id("botControls").hidden = true;
@@ -665,6 +670,7 @@
       if (lastMode === "tactics") showTactics();
       else if (lastMode === "settings") showSettingsMode();
       else if (lastMode === "planned") showPlanned();
+      else if (lastMode === "users") showUsers();
     } catch (error) {
       if (cached && cached.user && cached.remembered !== false && cached.expiresAt > Date.now()) {
         setAuthUser(cached.user, false, true, true);
@@ -674,6 +680,7 @@
           const puzzle = saved && puzzleById.get(saved.puzzleId);
           if (puzzle) startTacticPuzzle(puzzle, saved);
         } else if (localStorage.getItem("ct_active_mode") === "planned") showPlanned();
+        else if (localStorage.getItem("ct_active_mode") === "users") showUsers();
       } else showGate();
     }
   }
@@ -681,10 +688,21 @@
   buildGate();
   installAccountUi();
   tacticProgress = { ...tacticProgress, ...readJson("ct_tactics_progress", {}) };
+  function showUsers() {
+    savePvpBeforeSwitch();
+    if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+    if (activeMode === "tactics") { saveTacticSession(); if (tacticAutoTimer) { clearTimeout(tacticAutoTimer); tacticAutoTimer = null; busy = false; } }
+    activeMode = "users"; botMode = false; freeMode = false; localMode = false; directMode = false; onlineMode = false;
+    document.body.classList.remove("settings-mode", "scenario-mode", "bot-mode", "course-mode", "local-mode", "online-mode", "direct-mode", "free-mode", "tactics-mode", "planned-mode");
+    document.body.classList.add("users-mode");
+    $id("modeTabs").querySelectorAll("button[data-mode]").forEach(item => item.classList.toggle("on", item.dataset.mode === "users"));
+    try { localStorage.setItem("ct_active_mode", "users"); } catch (_) {}
+    refreshPublicUsers();
+  }
   function showPlanned() {
     if (activeMode === "tactics") saveTacticSession();
     activeMode = "planned"; botMode = false; freeMode = false; localMode = false; directMode = false; onlineMode = false;
-    document.body.classList.remove("settings-mode", "scenario-mode", "bot-mode", "course-mode", "local-mode", "online-mode", "direct-mode", "free-mode", "tactics-mode");
+    document.body.classList.remove("settings-mode", "scenario-mode", "bot-mode", "course-mode", "local-mode", "online-mode", "direct-mode", "free-mode", "tactics-mode", "users-mode");
     document.body.classList.add("planned-mode");
     $id("modeTabs").querySelectorAll("button[data-mode]").forEach(item => item.classList.toggle("on", item.dataset.mode === "planned"));
     try { localStorage.setItem("ct_active_mode", "planned"); } catch (_) {}
@@ -702,11 +720,17 @@
       showPlanned();
       return;
     }
+    if (button && button.dataset.mode === "users") {
+      event.preventDefault();
+      showUsers();
+      return;
+    }
     if (activeMode === "planned") document.body.classList.remove("planned-mode");
+    if (activeMode === "users") document.body.classList.remove("users-mode");
     if (activeMode === "tactics") { saveTacticSession(); if (tacticAutoTimer) { clearTimeout(tacticAutoTimer); tacticAutoTimer = null; busy = false; } }
     if (previousModeHandler) previousModeHandler.call(this, event);
     const selected = event.target.closest("button[data-mode]");
-    if (selected && ["settings", "tactics", "planned"].includes(selected.dataset.mode)) {
+    if (selected && ["settings", "tactics", "planned", "users"].includes(selected.dataset.mode)) {
       try { localStorage.setItem("ct_active_mode", selected.dataset.mode); } catch (_) {}
     }
     if (selected && selected.dataset.mode === "settings") updateAccountPanel();
@@ -735,7 +759,7 @@
   restoreLastSession = function() {
     let mode = "trainer";
     try { mode = localStorage.getItem("ct_active_mode") || "trainer"; } catch (_) {}
-    if (mode === "tactics" || mode === "settings") { persistenceEnabled = true; return; }
+    if (["tactics", "settings", "planned", "users"].includes(mode)) { persistenceEnabled = true; return; }
     return nativeRestoreLast();
   };
   updateTacticStats();

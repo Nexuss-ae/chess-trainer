@@ -187,15 +187,16 @@ async function handleApi(req, res, url) {
     if (!user) { clearCookie(req, res); return sendJson(res, 401, { error: "Please sign in." }); }
     return sendJson(res, 200, { user: publicUser(user) });
   }
-  const user = currentUser(req);
-  if (!user) return sendJson(res, 401, { error: "Please sign in again." });
-  const key = user.username.toLowerCase();
   if (url.pathname === "/api/users" && req.method === "GET") {
     const users = Object.values(db.users).map(publicUser).sort((a, b) =>
       a.displayName.localeCompare(b.displayName, undefined, { sensitivity: "base" }) ||
       a.username.localeCompare(b.username, undefined, { sensitivity: "base" }));
     return sendJson(res, 200, { users });
   }
+  const user = currentUser(req);
+  if (!user) return sendJson(res, 401, { error: "Please sign in again." });
+  const key = user.username.toLowerCase();
+
   if (url.pathname === "/api/progress" && req.method === "GET") {
     return sendJson(res, 200, { progress: user.progress || {} });
   }

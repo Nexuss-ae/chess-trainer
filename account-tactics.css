@@ -39,3 +39,22 @@ body:not(.planned-mode) #ctPlannedPanel{display:none!important}
 .app-sidebar nav::-webkit-scrollbar-thumb{background:#8d7aa2;border-radius:8px}
 .app-sidebar .sidebar-head,.app-sidebar .sidebar-foot{flex:0 0 auto}
 body.settings-mode #pn>.card#ctAccountCard{display:block!important}
+
+/* One coordinated checkbox treatment across every trainer, setting, and account screen. */
+input[type="checkbox"]{appearance:none!important;-webkit-appearance:none!important;display:inline-grid!important;place-content:center!important;flex:0 0 16px!important;width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;margin:0!important;padding:0!important;border:1px solid color-mix(in srgb,var(--gold2) 52%,var(--line))!important;border-radius:4px!important;background:color-mix(in srgb,var(--panel) 78%,var(--bg))!important;accent-color:var(--gold)!important;vertical-align:middle;cursor:pointer;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+input[type="checkbox"]::after{content:""!important;display:block!important;width:4px!important;height:8px!important;border:solid var(--bg)!important;border-width:0 2px 2px 0!important;transform:rotate(45deg) scale(0)!important;transform-origin:center!important;margin-top:-2px!important;transition:transform .14s ease!important}
+input[type="checkbox"]:hover:not(:disabled){border-color:var(--gold2)!important;background:color-mix(in srgb,var(--gold) 12%,var(--panel))!important}
+input[type="checkbox"]:checked{border-color:var(--gold2)!important;background:var(--gold)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 14%,transparent)!important}
+input[type="checkbox"]:checked::after{transform:rotate(45deg) scale(1)!important}
+input[type="checkbox"]:focus-visible{outline:2px solid var(--gold2)!important;outline-offset:3px!important}
+input[type="checkbox"]:disabled{opacity:.52;cursor:not-allowed}
+@media(prefers-reduced-motion:reduce){input[type="checkbox"],input[type="checkbox"]::after{transition:none!important}}
+
+/* Public account directory */
+body.users-mode main{grid-template-columns:minmax(0,980px);justify-content:center}
+body.users-mode #bw,body.users-mode #pn>.card:not(#ctUsersPage),body.users-mode #pn>.controls,body.users-mode #pn>#st{display:none!important}
+body.users-mode #pn{grid-column:1;max-width:none}
+body.users-mode #ctUsersPage{display:block!important}
+body:not(.users-mode) #ctUsersPage{display:none!important}
+@media(max-width:780px){body.users-mode main{grid-template-columns:1fr}body.users-mode #pn{width:100%}}
+.ct-users-page .cardhead{align-items:center}.ct-users-page .ct-users-refresh{padding:7px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);cursor:pointer}.ct-users-page .ct-users-refresh:hover{border-color:var(--gold);background:var(--hover)}.ct-users-page .ct-users{max-height:min(65vh,620px);overflow:auto;padding:2px 5px 2px 0;scrollbar-width:thin;scrollbar-color:#8d7aa2 #201a29}
