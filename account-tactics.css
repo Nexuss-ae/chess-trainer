@@ -58,3 +58,6 @@ body.users-mode #ctUsersPage{display:block!important}
 body:not(.users-mode) #ctUsersPage{display:none!important}
 @media(max-width:780px){body.users-mode main{grid-template-columns:1fr}body.users-mode #pn{width:100%}}
 .ct-users-page .cardhead{align-items:center}.ct-users-page .ct-users-refresh{padding:7px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);cursor:pointer}.ct-users-page .ct-users-refresh:hover{border-color:var(--gold);background:var(--hover)}.ct-users-page .ct-users{max-height:min(65vh,620px);overflow:auto;padding:2px 5px 2px 0;scrollbar-width:thin;scrollbar-color:#8d7aa2 #201a29}
+
+/* The opening trainer no longer shows its old solution/restart controls. */
+#sb,#nb{display:none!important}

@@ -225,7 +225,7 @@
     const tactic = document.createElement("section");
     tactic.id = "ctTacticsPanel";
     tactic.className = "card ct-tactics-panel";
-    tactic.innerHTML = '<div class="cardhead"><span class="cardtitle">Tactics training</span><span class="eyebrow">Solve · learn · level up</span></div><p class="sub">Find the forcing idea yourself. Puzzles move from easier positions toward harder ones as your rating grows.</p><div class="ct-tactic-stats"><div class="ct-tactic-stat"><strong id="ctStatRating">500</strong><span>Training rating</span></div><div class="ct-tactic-stat"><strong id="ctStatSolved">0</strong><span>Puzzles solved</span></div><div class="ct-tactic-stat"><strong id="ctStatAccuracy">—</strong><span>Puzzle success</span></div><div class="ct-tactic-stat"><strong id="ctStatStreak">0</strong><span>Best streak</span></div></div><div class="ct-tactic-level"><strong id="ctLevelTitle">Level 1 · First patterns</strong><span id="ctLevelRange">Starting out</span></div><div class="ct-tactic-progress"><i id="ctLevelProgress" style="width:0%"></i></div><div class="ct-tactic-controls"><label>Focus<select id="ctTacticFilter"><option value="all">All tactical themes</option><option value="mate">Checkmate patterns</option><option value="fork">Forks</option><option value="pin">Pins & skewers</option><option value="sacrifice">Sacrifices</option><option value="hangingPiece">Win a piece</option><option value="endgame">Endgame tactics</option><option value="opening">Opening tactics</option><option value="middlegame">Middlegame tactics</option></select></label><label>Challenge<select id="ctTacticPace"><option value="step">My current level</option><option value="easy">Gentle warm-up</option><option value="mixed">Surprise me</option><option value="hard">Stretch challenge</option></select></label></div><div class="ct-tactic-method" aria-label="A useful move-finding routine"><div class="ct-method-step"><b>1 · Check</b>Can I force the king?</div><div class="ct-method-step"><b>2 · Capture</b>What is loose or defended?</div><div class="ct-method-step"><b>3 · Threaten</b>What must they answer?</div></div><div class="ct-tactic-prompt"><strong id="ctTacticPrompt">Loading the puzzle set…</strong><p id="ctTacticDescription">Look for checks, captures, and threats before choosing.</p></div><div id="ctTacticTags" class="ct-tactic-tags"></div><div id="ctTacticFeedback" class="ct-tactic-feedback" role="status" aria-live="polite">Your turn. Find the strongest continuation.</div><div class="ct-tactic-actions"><button type="button" id="ctTacticHint">Give me a hint</button><button type="button" id="ctTacticNext" class="primary">Next puzzle</button><button type="button" id="ctTacticReveal">Show line</button></div><div id="ctTacticExplain" class="ct-tactic-explain" hidden></div><p class="ct-tactic-source">Puzzle positions and solution lines: <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noreferrer">Lichess public puzzle database</a> (public domain). 1,999 included puzzles.</p>';
+    tactic.innerHTML = '<div class="cardhead"><span class="cardtitle">Tactics training</span><span class="eyebrow">Solve · learn · level up</span></div><p class="sub">Find the forcing idea yourself. Puzzles move from easier positions toward harder ones as your rating grows.</p><div class="ct-tactic-stats"><div class="ct-tactic-stat"><strong id="ctStatRating">500</strong><span>Training rating</span></div><div class="ct-tactic-stat"><strong id="ctStatSolved">0</strong><span>Puzzles solved</span></div><div class="ct-tactic-stat"><strong id="ctStatAccuracy">—</strong><span>Puzzle success</span></div><div class="ct-tactic-stat"><strong id="ctStatStreak">0</strong><span>Best streak</span></div></div><div class="ct-tactic-level"><strong id="ctLevelTitle">Level 1 · First patterns</strong><span id="ctLevelRange">Starting out</span></div><div class="ct-tactic-progress"><i id="ctLevelProgress" style="width:0%"></i></div><div class="ct-tactic-controls"><label>Focus<select id="ctTacticFilter"><option value="all">All tactical themes</option><option value="mate">Checkmate patterns</option><option value="fork">Forks</option><option value="pin">Pins & skewers</option><option value="sacrifice">Sacrifices</option><option value="hangingPiece">Win a piece</option><option value="endgame">Endgame tactics</option><option value="opening">Opening tactics</option><option value="middlegame">Middlegame tactics</option></select></label><label>Challenge<select id="ctTacticPace"><option value="step">My current level</option><option value="easy">Gentle warm-up</option><option value="mixed">Surprise me</option><option value="hard">Stretch challenge</option></select></label></div><div class="ct-tactic-method" aria-label="A useful move-finding routine"><div class="ct-method-step"><b>1 · Check</b>Can I force the king?</div><div class="ct-method-step"><b>2 · Capture</b>What is loose or defended?</div><div class="ct-method-step"><b>3 · Threaten</b>What must they answer?</div></div><div class="ct-tactic-prompt"><strong id="ctTacticPrompt">Loading the puzzle set…</strong><p id="ctTacticDescription">Look for checks, captures, and threats before choosing.</p></div><div id="ctTacticTags" class="ct-tactic-tags"></div><div id="ctTacticFeedback" class="ct-tactic-feedback" role="status" aria-live="polite">Your turn. Find the strongest continuation.</div><div class="ct-tactic-actions"><button type="button" id="ctTacticHint">Give me a hint</button><button type="button" id="ctTacticRestart">Restart puzzle</button><button type="button" id="ctTacticNext" class="primary">Next puzzle</button><button type="button" id="ctTacticReveal">Show line</button></div><div id="ctTacticExplain" class="ct-tactic-explain" hidden></div><p class="ct-tactic-source">Puzzle positions and solution lines: <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noreferrer">Lichess public puzzle database</a> (public domain). 1,999 included puzzles.</p>';
     $id("pn").append(tactic);
     const planned = document.createElement("section");
     planned.id = "ctPlannedPanel";
@@ -252,6 +252,7 @@
     $id("ctTacticFilter").addEventListener("change", event => { tacticFilter = event.target.value; loadNewTactic(true); });
     $id("ctTacticPace").addEventListener("change", () => loadNewTactic(true));
     $id("ctTacticHint").addEventListener("click", giveTacticHint);
+    $id("ctTacticRestart").addEventListener("click", restartTacticPuzzle);
     $id("ctTacticNext").addEventListener("click", () => loadNewTactic(true));
     $id("ctTacticReveal").addEventListener("click", revealTacticLine);
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && accountUser) scheduleProgressSync(); });
@@ -516,6 +517,17 @@
     if (saved && savedPuzzle) startTacticPuzzle(savedPuzzle, saved);
     else loadNewTactic(false);
   }
+  function restartTacticPuzzle() {
+    if (!tacticPuzzle) return;
+    const puzzle = tacticPuzzle;
+    if (tacticAutoTimer) { clearTimeout(tacticAutoTimer); tacticAutoTimer = null; }
+    startTacticPuzzle(puzzle, null);
+    if (tacticPuzzle === puzzle) {
+      $id("ctTacticFeedback").textContent = "Puzzle restarted. Try the line again.";
+      $id("ctTacticFeedback").className = "ct-tactic-feedback";
+      saveTacticSession();
+    }
+  }
   function loadNewTactic(userRequested) {
     if (!puzzleRows.length) return;
     if (tacticAutoTimer) { clearTimeout(tacticAutoTimer); tacticAutoTimer = null; }
@@ -534,13 +546,14 @@
     tacticSolved = true;
     done = true;
     busy = false;
-    if (earned !== false) {
+    const firstSolve = !tacticProgress.solvedIds.includes(tacticPuzzle.id);
+    if (earned !== false && firstSolve) {
       tacticProgress.solved++;
       tacticProgress.streak++;
       tacticProgress.bestStreak = Math.max(tacticProgress.bestStreak, tacticProgress.streak);
       tacticProgress.xp += Math.max(20, 70 - tacticMistakes * 12 - tacticHints * 8);
       tacticProgress.rating = Math.min(3000, Math.max(400, tacticProgress.rating + Math.max(6, 22 - tacticMistakes * 4 - tacticHints * 3)));
-      if (!tacticProgress.solvedIds.includes(tacticPuzzle.id)) tacticProgress.solvedIds.push(tacticPuzzle.id);
+      tacticProgress.solvedIds.push(tacticPuzzle.id);
     }
     renderTacticPuzzle();
     saveTacticSession();
