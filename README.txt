@@ -1,4 +1,4 @@
-Chess Trainer 7.1.0 — Accounts and tactics
+Chess Trainer 7.1.1 — Accounts and tactics
 
 WHAT CHANGED
 - Added 1,999 distinct Lichess puzzle positions with recorded solution lines, difficulty ratings, and tactical themes. The set includes a second sample with a much broader endgame selection.
