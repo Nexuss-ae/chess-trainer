@@ -1,4 +1,4 @@
-Chess Trainer 7.0.1 — Accounts and tactics
+Chess Trainer 7.1.0 — Accounts and tactics
 
 WHAT CHANGED
 - Added 1,999 distinct Lichess puzzle positions with recorded solution lines, difficulty ratings, and tactical themes. The set includes a second sample with a much broader endgame selection.
@@ -6,6 +6,9 @@ WHAT CHANGED
 - Added account registration and sign-in. Usernames are unique; display names may repeat. Passwords are never stored in plain text; the server stores a salted scrypt hash.
 - Added a 30-day sign-in option. If it is unchecked, the browser session is shorter-lived.
 - Added a signed-in player list in Extras > Settings. Each row shows the display name and the username below it.
+- Added a Planned updates section in the sidebar for the next features you want to build.
+- Restyled the remember-me checkbox and animated the green sign-in/create-account selector.
+- Usernames and passwords now show clear validation messages and accept only letters, numbers, dots, hyphens, and underscores.
 - Added server API routes for accounts and progress, plus a persistent JSON account store.
 - Offline app caching now includes the tactics set and account/tactics interface files. Sign-in, the player list, and cross-device sync require a connection to the server; already cached puzzles and progress remain usable offline on that device.
 

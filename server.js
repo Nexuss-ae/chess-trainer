@@ -136,9 +136,9 @@ async function handleApi(req, res, url) {
     const username = cleanText(body.username, 24);
     const displayName = cleanText(body.displayName, 32);
     const password = String(body.password || "");
-    if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) return sendJson(res, 400, { error: "Choose a username with 3–24 letters, numbers, or underscores." });
+    if (!/^[A-Za-z0-9._-]{3,24}$/.test(username)) return sendJson(res, 400, { error: "Use only letters, numbers, dots, hyphens, and underscores for a username (3–24 characters)." });
     if (displayName.length < 1) return sendJson(res, 400, { error: "Enter a display name." });
-    if (password.length < 8 || password.length > 128) return sendJson(res, 400, { error: "Use a password with 8–128 characters." });
+    if (!/^[A-Za-z0-9._-]{8,128}$/.test(password)) return sendJson(res, 400, { error: "Use 8–128 letters, numbers, dots, hyphens, or underscores for a password." });
     const key = username.toLowerCase();
     if (db.users[key]) return sendJson(res, 409, { error: "That username is already in use." });
     const salt = crypto.randomBytes(16);
@@ -156,9 +156,12 @@ async function handleApi(req, res, url) {
   if (url.pathname === "/api/login" && req.method === "POST") {
     if (!allowedAttempt(req, res)) return;
     const body = await readBody(req);
-    const key = cleanText(body.username, 24).toLowerCase();
+    const loginName = String(body.username || "").trim();
+    if (!/^[A-Za-z0-9._-]{3,24}$/.test(loginName)) return sendJson(res, 400, { error: "Use only letters, numbers, dots, hyphens, and underscores for a username (3–24 characters)." });
+    const key = loginName.toLowerCase();
     const user = db.users[key];
     const password = String(body.password || "");
+    if (!/^[A-Za-z0-9._-]{8,128}$/.test(password)) return sendJson(res, 400, { error: "Use 8–128 letters, numbers, dots, hyphens, or underscores for a password." });
     let valid = false;
     if (user && password.length <= 128) {
       const proposed = crypto.scryptSync(password, Buffer.from(user.salt, "hex"), 64);

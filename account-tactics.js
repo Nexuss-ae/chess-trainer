@@ -92,17 +92,36 @@
   };
 
   function buildGate() {
-    const html = '<div id="ctAuthGate" hidden><section class="ct-auth-card" role="dialog" aria-modal="true" aria-labelledby="ctAuthTitle"><div class="ct-auth-brand"><div class="ct-auth-mark" aria-hidden="true">♞</div><div><h2 id="ctAuthTitle">Your chess trainer</h2><p>Sign in to keep your progress with your account.</p></div></div><div class="ct-auth-tabs"><button type="button" class="active" data-auth-tab="login">Sign in</button><button type="button" data-auth-tab="register">Create account</button></div><form id="ctAuthForm" class="ct-auth-fields"><label>Username<input id="ctAuthUsername" name="username" maxlength="24" autocomplete="username" required pattern="[A-Za-z0-9_]{3,24}"></label><label id="ctDisplayNameWrap" hidden>Display name<input id="ctAuthDisplayName" name="displayName" maxlength="32" autocomplete="nickname"></label><label>Password<input id="ctAuthPassword" name="password" type="password" minlength="8" maxlength="128" autocomplete="current-password" required></label><label class="ct-auth-remember"><input id="ctRemember30" type="checkbox" checked><span>Keep me signed in on this device for 30 days</span></label><button id="ctAuthSubmit" class="ct-auth-submit" type="submit">Sign in</button><p id="ctAuthStatus" class="ct-auth-status" role="status" aria-live="polite"></p><p class="ct-auth-note">Use a nickname for your display name. Other signed-in players can see your display name and username. Your password is stored in a protected form and is never shown.</p></form></section></div>';
+    const html = '<div id="ctAuthGate" hidden><section class="ct-auth-card" role="dialog" aria-modal="true" aria-labelledby="ctAuthTitle"><div class="ct-auth-brand"><div class="ct-auth-mark" aria-hidden="true">♞</div><div><h2 id="ctAuthTitle">Your chess trainer</h2><p>Sign in to keep your progress with your account.</p></div></div><div class="ct-auth-tabs" data-active="login"><span class="ct-auth-tab-indicator" aria-hidden="true"></span><button type="button" class="active" data-auth-tab="login">Sign in</button><button type="button" data-auth-tab="register">Create account</button></div><form id="ctAuthForm" class="ct-auth-fields"><label>Username<input id="ctAuthUsername" name="username" maxlength="24" autocomplete="username" required pattern="[A-Za-z0-9._-]{3,24}" title="Use only letters, numbers, dots, hyphens, and underscores (3–24 characters)."><small id="ctUsernameHelp" class="ct-auth-field-note">3–24 characters: letters, numbers, dots, hyphens, or underscores.</small></label><label id="ctDisplayNameWrap" hidden>Display name<input id="ctAuthDisplayName" name="displayName" maxlength="32" autocomplete="nickname"></label><label>Password<input id="ctAuthPassword" name="password" type="password" minlength="8" maxlength="128" pattern="[A-Za-z0-9._-]{8,128}" title="Use 8–128 letters, numbers, dots, hyphens, or underscores." autocomplete="current-password" required><small id="ctPasswordHelp" class="ct-auth-field-note">8–128 characters: letters, numbers, dots, hyphens, or underscores.</small></label><label class="ct-auth-remember"><input id="ctRemember30" type="checkbox" checked><span>Keep me signed in on this device for 30 days</span></label><button id="ctAuthSubmit" class="ct-auth-submit" type="submit">Sign in</button><p id="ctAuthStatus" class="ct-auth-status" role="status" aria-live="polite"></p><p class="ct-auth-note">Use a nickname for your display name. Other signed-in players can see your display name and username. Your password is stored in a protected form and is never shown.</p></form></section></div>';
     document.body.insertAdjacentHTML("afterbegin", html);
     $id("ctAuthGate").hidden = true;
     $id("ctAuthGate").querySelectorAll("[data-auth-tab]").forEach(button => {
       button.addEventListener("click", () => setAuthTab(button.dataset.authTab));
     });
     $id("ctAuthForm").addEventListener("submit", submitAuthForm);
+    installAuthValidation();
+  }
+  function installAuthValidation() {
+    const rules = [
+      [$id("ctAuthUsername"), $id("ctUsernameHelp"), /^[A-Za-z0-9._-]{3,24}$/, "Use only letters, numbers, dots, hyphens, and underscores (3–24 characters)."],
+      [$id("ctAuthPassword"), $id("ctPasswordHelp"), /^[A-Za-z0-9._-]{8,128}$/, "Use 8–128 letters, numbers, dots, hyphens, or underscores."]
+    ];
+    for (const [input, help, pattern, message] of rules) {
+      const hint = help.textContent;
+      const validate = () => {
+        const invalid = input.value.length > 0 && !pattern.test(input.value);
+        input.setCustomValidity(invalid ? message : "");
+        help.textContent = invalid ? message : hint;
+        help.classList.toggle("invalid", invalid);
+      };
+      input.addEventListener("input", validate);
+      input.addEventListener("change", validate);
+    }
   }
   function setAuthTab(tab) {
     const register = tab === "register";
     $id("ctAuthForm").dataset.mode = register ? "register" : "login";
+    $id("ctAuthGate").querySelector(".ct-auth-tabs").dataset.active = register ? "register" : "login";
     $id("ctAuthForm").querySelectorAll("[data-auth-tab]").forEach(button => button.classList.toggle("active", button.dataset.authTab === tab));
     $id("ctDisplayNameWrap").hidden = !register;
     $id("ctAuthDisplayName").required = register;
@@ -208,10 +227,16 @@
     tactic.className = "card ct-tactics-panel";
     tactic.innerHTML = '<div class="cardhead"><span class="cardtitle">Tactics training</span><span class="eyebrow">Solve · learn · level up</span></div><p class="sub">Find the forcing idea yourself. Puzzles move from easier positions toward harder ones as your rating grows.</p><div class="ct-tactic-stats"><div class="ct-tactic-stat"><strong id="ctStatRating">500</strong><span>Training rating</span></div><div class="ct-tactic-stat"><strong id="ctStatSolved">0</strong><span>Puzzles solved</span></div><div class="ct-tactic-stat"><strong id="ctStatAccuracy">—</strong><span>Puzzle success</span></div><div class="ct-tactic-stat"><strong id="ctStatStreak">0</strong><span>Best streak</span></div></div><div class="ct-tactic-level"><strong id="ctLevelTitle">Level 1 · First patterns</strong><span id="ctLevelRange">Starting out</span></div><div class="ct-tactic-progress"><i id="ctLevelProgress" style="width:0%"></i></div><div class="ct-tactic-controls"><label>Focus<select id="ctTacticFilter"><option value="all">All tactical themes</option><option value="mate">Checkmate patterns</option><option value="fork">Forks</option><option value="pin">Pins & skewers</option><option value="sacrifice">Sacrifices</option><option value="hangingPiece">Win a piece</option><option value="endgame">Endgame tactics</option><option value="opening">Opening tactics</option><option value="middlegame">Middlegame tactics</option></select></label><label>Challenge<select id="ctTacticPace"><option value="step">My current level</option><option value="easy">Gentle warm-up</option><option value="mixed">Surprise me</option><option value="hard">Stretch challenge</option></select></label></div><div class="ct-tactic-method" aria-label="A useful move-finding routine"><div class="ct-method-step"><b>1 · Check</b>Can I force the king?</div><div class="ct-method-step"><b>2 · Capture</b>What is loose or defended?</div><div class="ct-method-step"><b>3 · Threaten</b>What must they answer?</div></div><div class="ct-tactic-prompt"><strong id="ctTacticPrompt">Loading the puzzle set…</strong><p id="ctTacticDescription">Look for checks, captures, and threats before choosing.</p></div><div id="ctTacticTags" class="ct-tactic-tags"></div><div id="ctTacticFeedback" class="ct-tactic-feedback" role="status" aria-live="polite">Your turn. Find the strongest continuation.</div><div class="ct-tactic-actions"><button type="button" id="ctTacticHint">Give me a hint</button><button type="button" id="ctTacticNext" class="primary">Next puzzle</button><button type="button" id="ctTacticReveal">Show line</button></div><div id="ctTacticExplain" class="ct-tactic-explain" hidden></div><p class="ct-tactic-source">Puzzle positions and solution lines: <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noreferrer">Lichess public puzzle database</a> (public domain). 1,999 included puzzles.</p>';
     $id("pn").append(tactic);
+    const planned = document.createElement("section");
+    planned.id = "ctPlannedPanel";
+    planned.className = "card ct-planned-panel";
+    planned.innerHTML = '<div class="cardhead"><span class="cardtitle">Planned updates</span><span class="eyebrow">Your roadmap</span></div><p class="sub">A list of features you want to add next. Tell me your next idea and I will add it here when I update the trainer.</p><div class="ct-roadmap-empty"><span aria-hidden="true">✦</span><strong>No planned updates yet</strong><p>Your next request can become the first item on this list.</p></div>';
+    $id("pn").append(planned);
     if (nav) {
       nav.innerHTML = nav.innerHTML
         .replace('<span class="sidebar-label">SINGLEPLAYER</span>', '<span class="sidebar-label">SINGLEPLAYER</span><button type="button" data-mode="tactics"><span class="nav-icon">✦</span><span>Tactics training</span></button>')
         .replace('<span class="sidebar-label">PERSONALIZE</span>', '<span class="sidebar-label">EXTRAS</span>');
+      nav.insertAdjacentHTML("beforeend", '<div class="sidebar-group"><span class="sidebar-label">MY PLANS</span><button type="button" data-mode="planned"><span class="nav-icon">✦</span><span>Planned updates</span></button></div>');
     }
     const logout = $id("ctLogout");
     logout.addEventListener("click", logoutAccount);
@@ -438,7 +463,7 @@
     hint = [];
     waitingForBranch = false;
     if (tacticAutoTimer) { clearTimeout(tacticAutoTimer); tacticAutoTimer = null; }
-    document.body.classList.remove("settings-mode", "scenario-mode", "bot-mode", "course-mode", "local-mode", "online-mode", "direct-mode", "free-mode");
+    document.body.classList.remove("settings-mode", "scenario-mode", "bot-mode", "course-mode", "local-mode", "online-mode", "direct-mode", "free-mode", "planned-mode");
     document.body.classList.add("tactics-mode");
     $id("scenarioPanel").hidden = true;
     $id("botControls").hidden = true;
@@ -474,7 +499,7 @@
     if (botTimer) { clearTimeout(botTimer); botTimer = null; }
     resetPvpUi();
     activeMode = "tactics"; botMode = false; freeMode = false; localMode = false; directMode = false; onlineMode = false;
-    document.body.classList.remove("settings-mode", "scenario-mode", "bot-mode", "course-mode", "local-mode", "online-mode", "direct-mode", "free-mode");
+    document.body.classList.remove("settings-mode", "scenario-mode", "bot-mode", "course-mode", "local-mode", "online-mode", "direct-mode", "free-mode", "planned-mode");
     document.body.classList.add("tactics-mode");
     $id("scenarioPanel").hidden = true; $id("botControls").hidden = true; $id("botGameActions").hidden = true;
     setActiveMode("tactics");
@@ -639,6 +664,7 @@
       const lastMode = localStorage.getItem("ct_active_mode");
       if (lastMode === "tactics") showTactics();
       else if (lastMode === "settings") showSettingsMode();
+      else if (lastMode === "planned") showPlanned();
     } catch (error) {
       if (cached && cached.user && cached.remembered !== false && cached.expiresAt > Date.now()) {
         setAuthUser(cached.user, false, true, true);
@@ -647,7 +673,7 @@
           const saved = readJson("ct_tactics_session", null);
           const puzzle = saved && puzzleById.get(saved.puzzleId);
           if (puzzle) startTacticPuzzle(puzzle, saved);
-        }
+        } else if (localStorage.getItem("ct_active_mode") === "planned") showPlanned();
       } else showGate();
     }
   }
@@ -655,6 +681,14 @@
   buildGate();
   installAccountUi();
   tacticProgress = { ...tacticProgress, ...readJson("ct_tactics_progress", {}) };
+  function showPlanned() {
+    if (activeMode === "tactics") saveTacticSession();
+    activeMode = "planned"; botMode = false; freeMode = false; localMode = false; directMode = false; onlineMode = false;
+    document.body.classList.remove("settings-mode", "scenario-mode", "bot-mode", "course-mode", "local-mode", "online-mode", "direct-mode", "free-mode", "tactics-mode");
+    document.body.classList.add("planned-mode");
+    $id("modeTabs").querySelectorAll("button[data-mode]").forEach(item => item.classList.toggle("on", item.dataset.mode === "planned"));
+    try { localStorage.setItem("ct_active_mode", "planned"); } catch (_) {}
+  }
   const previousModeHandler = $id("modeTabs").onclick;
   $id("modeTabs").onclick = function(event) {
     const button = event.target.closest("button[data-mode]");
@@ -663,10 +697,16 @@
       showTactics();
       return;
     }
+    if (button && button.dataset.mode === "planned") {
+      event.preventDefault();
+      showPlanned();
+      return;
+    }
+    if (activeMode === "planned") document.body.classList.remove("planned-mode");
     if (activeMode === "tactics") { saveTacticSession(); if (tacticAutoTimer) { clearTimeout(tacticAutoTimer); tacticAutoTimer = null; busy = false; } }
     if (previousModeHandler) previousModeHandler.call(this, event);
     const selected = event.target.closest("button[data-mode]");
-    if (selected && (selected.dataset.mode === "settings" || selected.dataset.mode === "tactics")) {
+    if (selected && ["settings", "tactics", "planned"].includes(selected.dataset.mode)) {
       try { localStorage.setItem("ct_active_mode", selected.dataset.mode); } catch (_) {}
     }
     if (selected && selected.dataset.mode === "settings") updateAccountPanel();
