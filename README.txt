@@ -1,11 +1,13 @@
-Chess Trainer 7.1.14 — Inline appearance fix
+Chess Trainer 7.1.16 — Inline appearance fix
 
 WHAT CHANGED
 - Embedded the piece renderer and appearance styles directly in index.html so a missing separately deployed asset cannot stop the board from starting.
-- Bumped the application and service-worker cache version to 7.1.14.
+- Bumped the application and service-worker cache version to 7.1.16.
 - Added General, Design, and Audio tabs in Settings, with each control moved into the appropriate section.
-- Reworked the piece library around eight visibly different silhouettes: Classic Staunton, Tall, Geometric, Regency, Minimal, Imperial, Cavalry, and Club. Shape choices use a consistent finish so the silhouette is easy to compare; board materials stay in their separate Board texture section.
+- Rebuilt the piece library from the six supplied references as six vector silhouette sets: Soft Classic, Rounded Club, Gothic, French Classic, Engraved, and Bold Outline. Each set gives the pawn, knight, bishop, rook, queen, and king its own form; board materials remain separate.
 - Fixed the standard-position preview so it redraws the pieces immediately whenever a shape is selected. The selected shape also updates the active board.
+- Added a dedicated fixed background layer so page background presets and the custom color visibly apply behind the interface.
+- Spaced the board color controls and board-size slider to prevent overlap, and adjusted the design editor to stack cleanly on narrower screens.
 - Expanded board finishes to eleven choices, including oak, walnut, maple, felt, slate, marble, linen, leather, carbon weave, and glazed ceramic, using detailed CSS textures that work offline.
 - Added the appearance scripts and styles to the offline service-worker cache.
 - Retained the 7.1.10 startup syntax fix.

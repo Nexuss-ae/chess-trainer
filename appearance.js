@@ -3,100 +3,80 @@
 
   const glyphs = { p: "♟", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚" };
   const styles = {
-    classic: { family: "staunton", finish: "ivory" },
-    staunton: { family: "staunton", finish: "ivory" },
-    tall: { family: "tall", finish: "ivory" },
-    modern: { family: "geometric", finish: "ivory" },
-    regency: { family: "regency", finish: "ivory" },
-    minimal: { family: "minimal", finish: "ivory" },
-    imperial: { family: "imperial", finish: "ivory" },
-    cavalry: { family: "cavalry", finish: "ivory" },
-    club: { family: "club", finish: "ivory" },
-    ivory: { family: "staunton", finish: "porcelain" },
-    outline: { family: "geometric", finish: "outline" },
-    bold: { family: "imperial", finish: "gold" },
-    wood: { family: "regency", finish: "wood" },
-    walnut: { family: "club", finish: "walnut" },
-    glass: { family: "geometric", finish: "glass" },
-    marble: { family: "imperial", finish: "stone" },
-    tournament: { family: "minimal", finish: "tournament" }
+    "shape-soft": { family: "smooth", finish: "ivory" },
+    "shape-round": { family: "round", finish: "ivory" },
+    "shape-gothic": { family: "gothic", finish: "ivory" },
+    "shape-french": { family: "french", finish: "ivory" },
+    "shape-engraved": { family: "engraved", finish: "ivory" },
+    "shape-bold": { family: "bold", finish: "ivory" },
+    classic: { family: "smooth", finish: "ivory" }, staunton: { family: "smooth", finish: "ivory" },
+    tall: { family: "french", finish: "ivory" }, modern: { family: "gothic", finish: "ivory" },
+    regency: { family: "french", finish: "ivory" }, minimal: { family: "smooth", finish: "ivory" },
+    imperial: { family: "gothic", finish: "ivory" }, cavalry: { family: "engraved", finish: "ivory" },
+    club: { family: "round", finish: "ivory" }, ivory: { family: "round", finish: "porcelain" },
+    outline: { family: "bold", finish: "outline" }, bold: { family: "gothic", finish: "gold" },
+    wood: { family: "french", finish: "wood" }, walnut: { family: "round", finish: "walnut" },
+    glass: { family: "gothic", finish: "glass" }, marble: { family: "engraved", finish: "stone" },
+    tournament: { family: "bold", finish: "tournament" }
   };
 
   const feet = {
-    staunton: '<path d="M27 83c4-3 9-4 13-5h20c4 1 9 2 13 5l5 7H22z"/><path d="M31 82h38M35 77h30"/>',
-    geometric: '<path d="M29 82h42l8 9H21z"/><path d="M32 78h36l3 4H29z"/>',
-    regency: '<path d="M30 84c2-4 7-5 12-6h16c5 1 10 2 12 6l8 6H22z"/><path d="M30 83h40M35 78h30M25 89h50"/>',
-    tall: '<path d="M34 84h32l5 7H29z"/><path d="M37 80h26"/>',
-    minimal: '<path d="M28 84h44l5 7H23z"/>',
-    imperial: '<path d="M27 83c5-5 11-6 17-6h12c6 0 12 1 17 6l6 8H21z"/><path d="M29 83h42M34 78h32M25 88h50"/>',
-    cavalry: '<path d="M26 83c5-4 10-5 16-5h16c6 0 11 1 16 5l6 8H20z"/><path d="M32 82h36M37 77h26"/>',
-    club: '<path d="M25 81q25-10 50 0l7 10H18z"/><path d="M29 82q21-7 42 0"/>'
+    smooth: '<path d="M28 84c4-5 11-7 22-7s18 2 22 7l5 7H23z"/><path d="M33 82h34"/>',
+    round: '<path d="M25 82q0-8 25-8t25 8q0 8-25 8t-25-8z"/><path d="M30 82q20-5 40 0"/>',
+    gothic: '<path d="M27 83l9-8h28l9 8 7 8H20z"/><path d="M31 82h38M37 77h26"/>',
+    french: '<path d="M29 83q8-7 14-5l7 3 7-3q6-2 14 5l7 7H22z"/><path d="M29 84q21-5 42 0"/>',
+    engraved: '<path d="M27 82q5-7 13-7h20q8 0 13 7l7 8H20z"/><path d="M27 82h46M32 78h36M24 87h52"/>',
+    bold: '<path d="M22 81q28-10 56 0l5 10H17z"/><path d="M26 82q24-7 48 0"/>'
   };
 
   const forms = {
-    staunton: {
-      p: '<circle cx="50" cy="24" r="10.5"/><path d="M41 37c-5 3-7 8-5 13l4 7-5 17h30l-5-17 4-7c2-5 0-10-5-13-2 4-5 6-9 6s-7-2-9-6z"/>',
-      n: '<path d="M31 77c-5-8-7-15-5-22l7-11-4-6 8-8 11-1 4-10 9 4 2 11 9 9-2 12 5 10-7 12z"/><path d="M34 47c9-4 17-11 22-22"/>',
-      b: '<path d="M50 14c9 8 14 17 13 25-1 7-6 12-10 17l8 18H39l8-18c-5-5-10-10-10-17 0-8 5-17 13-25z"/><path d="M45 25l10 13-8 9"/>',
-      r: '<path d="M31 22h9v9h7v-9h7v9h7v-9h9v18l-6 6v29H37V46l-6-6z"/><path d="M39 49h22v23H39z"/>',
-      q: '<path d="M30 28l12 16 8-23 8 23 12-16-5 31H35z"/><circle cx="30" cy="25" r="4"/><circle cx="50" cy="18" r="4"/><circle cx="70" cy="25" r="4"/><path d="M38 59h24l3 15H35z"/>',
-      k: '<path d="M44 18h12v7h9v8h-9v8h-12v-8h-9v-8h9z"/><path d="M38 44c-5 6-7 13-5 19l5 13h24l5-13c2-6 0-13-5-19-4 4-8 6-12 6s-8-2-12-6z"/>'
+    smooth: {
+      p: '<circle cx="50" cy="23" r="10.5"/><path d="M41 36q-8 7-4 16l5 7-5 17h26l-5-17 5-7q4-9-4-16-9 8-18 0z"/>',
+      n: '<path d="M30 77q-6-13 1-24l9-10-4-8 10-8 11 2 5-13 9 6-1 12q10 8 10 17l-6 9 4 17z"/><path d="M36 46q13-7 21-23"/>',
+      b: '<path d="M50 11q13 11 13 24 0 10-10 18l9 24H38l9-24q-10-8-10-18 0-13 13-24z"/><path d="m43 24 14 13-9 12"/>',
+      r: '<path d="M28 20h10v10h8V20h8v10h8V20h10v19l-6 7v30H34V46l-6-7z"/><path d="M39 49h22v23H39z"/>',
+      q: '<path d="m28 29 13 14 9-24 9 24 13-14-5 30H33z"/><circle cx="28" cy="25" r="4"/><circle cx="50" cy="17" r="4"/><circle cx="72" cy="25" r="4"/><path d="M37 59h26l4 16H33z"/>',
+      k: '<path d="M45 13h10v9h9v8h-9v9H45v-9h-9v-8h9z"/><path d="M38 45q12 11 24 0 9 8 6 19l-4 14H36l-4-14q-3-11 6-19z"/>'
     },
-    geometric: {
-      p: '<path d="M50 13 62 25 56 38 68 49 61 59 68 75H32l7-16-7-10 12-11-6-13z"/>',
-      n: '<path d="M27 77 24 58 35 45 31 37 42 28 51 30 57 17 68 23 67 36 76 45 70 55 74 77z"/><path d="M35 44 54 31 64 39"/>',
-      b: '<path d="M50 12 66 31 59 44 69 55 61 62 67 76H33l6-14-8-7 10-11-7-13z"/>',
-      r: '<path d="M29 20h13v11h8V20h9v11h12v13l-7 7v24H36V51l-7-7z"/>',
-      q: '<path d="m26 27 16 15 8-25 8 25 16-15-7 31H33z"/><circle cx="26" cy="23" r="4"/><circle cx="50" cy="14" r="4"/><circle cx="74" cy="23" r="4"/>',
-      k: '<path d="M45 13h10v9h11v9H55v9H45v-9H34v-9h11z"/><path d="m32 49 9-8h18l9 8-3 14 8 13H27l8-13z"/>'
+    round: {
+      p: '<circle cx="50" cy="24" r="11"/><path d="M39 38q-8 8-3 17l5 6-4 14h26l-4-14 5-6q5-9-3-17-11 8-22 0z"/>',
+      n: '<path d="M29 77q-3-14 7-24l8-8-4-7q4-9 15-8l7-13 10 8-2 13q10 9 8 18l-7 9 4 12z"/><path d="M39 45q12-8 20-22"/>',
+      b: '<path d="M50 13q15 12 14 25-1 9-11 16l11 21H36l11-21q-11-8-11-18 0-12 14-23z"/><path d="m44 26 12 12-8 11"/>',
+      r: '<path d="M27 22q0-3 4-3h8v10h8V19h8v10h8V19h8q4 0 4 3v17l-6 7v30H33V46l-6-7z"/><path d="M39 50h22v21H39z"/>',
+      q: '<path d="m26 29 13 13 6-19q5-10 10 0l6 19 13-13-5 30H31z"/><circle cx="26" cy="25" r="4.5"/><circle cx="42" cy="21" r="4.5"/><circle cx="58" cy="21" r="4.5"/><circle cx="74" cy="25" r="4.5"/><path d="M36 60q14-4 28 0l4 15H32z"/>',
+      k: '<path d="M45 12h10v9h9v8h-9v9H45v-9h-9v-8h9z"/><path d="M34 48q5-9 16-4 11-5 16 4 7 8 2 18l-5 14H37l-5-14q-5-10 2-18z"/>'
     },
-    regency: {
-      p: '<circle cx="50" cy="24" r="11"/><path d="M40 38c-7 6-8 13-3 19l-3 17h32l-3-17c5-6 4-13-3-19-2 5-5 7-10 7s-8-2-10-7z"/>',
-      n: '<path d="M29 77c-5-10-5-18 1-26l8-9-5-7 10-7 11 3 5-13 9 7-1 12 8 11-5 11 5 18z"/><path d="M35 45c9-3 18-11 22-22M39 48l12 2"/>',
-      b: '<path d="M50 13c11 10 16 19 13 27-2 7-8 12-12 17l10 17H39l10-17c-6-6-12-11-12-19 0-8 5-17 13-25z"/><path d="m45 24 11 15-9 10"/>',
-      r: '<path d="M29 21h10v10h7V21h8v10h7V21h10v18l-6 7v29H35V46l-6-7z"/><path d="M40 50h20M40 57h20M40 64h20"/>',
-      q: '<path d="m28 27 12 13 10-22 10 22 12-13-5 31H33z"/><circle cx="28" cy="24" r="4"/><circle cx="50" cy="16" r="4"/><circle cx="72" cy="24" r="4"/><path d="M38 58h24l6 18H32z"/>',
-      k: '<path d="M46 12h8v10h10v8H54v10h-8V30H36v-8h10z"/><path d="M36 46c-4 8-3 16 1 22l-3 8h32l-3-8c4-6 5-14 1-22-4 5-9 7-14 7s-10-2-14-7z"/>'
+    gothic: {
+      p: '<path d="M50 13 61 27 56 39 68 50 60 59 69 76H31l9-17-8-9 12-11-5-12z"/>',
+      n: '<path d="M27 77 23 59 35 45 30 37 42 27 50 30 58 15 68 22 66 35 77 46 69 55 75 77z"/><path d="M35 45 56 30 65 39"/>',
+      b: '<path d="M50 10 66 31 58 43 70 54 61 63 69 77H31l8-14-9-9 12-11-8-12z"/><path d="m45 27 11 12-9 11"/>',
+      r: '<path d="M28 18h12v11h7V18h7v11h7V18h12v20l-7 8v31H34V46l-6-8z"/><path d="M40 51h20v19H40z"/>',
+      q: '<path d="m23 30 15 10 4-17 8 13 8-13 4 17 15-10-7 31H30z"/><circle cx="23" cy="26" r="4"/><circle cx="42" cy="20" r="4"/><circle cx="50" cy="32" r="4"/><circle cx="58" cy="20" r="4"/><circle cx="77" cy="26" r="4"/><path d="M34 62h32l5 15H29z"/>',
+      k: '<path d="M44 12h12v8h9v8h-9v8H44v-8h-9v-8h9z"/><path d="m31 50 9-10h20l9 10-4 12 8 15H27l8-15z"/>'
     },
-    tall: {
-      p: '<circle cx="50" cy="19" r="8.5"/><path d="M43 29q-8 6-3 15l5 6-4 23h18l-4-23 5-6q5-9-3-15-7 8-14 0z"/>',
-      n: '<path d="M40 75 34 58 39 43 35 35 47 25 56 27 62 14 70 20 68 33 76 44 70 54 73 75z"/><path d="M41 43q13-9 22-22"/>',
-      b: '<path d="M50 9q14 14 10 27l-6 13 8 23H38l8-23-6-13Q36 23 50 9z"/><path d="m47 19 8 12-7 10"/>',
-      r: '<path d="M36 15h8v10h6V15h8v10h6V15h8v20l-5 6v31H41V41l-5-6z"/>',
-      q: '<path d="m33 25 10 15 7-26 7 26 10-15-3 29H36z"/><circle cx="33" cy="21" r="3"/><circle cx="50" cy="12" r="3"/><circle cx="67" cy="21" r="3"/><path d="M41 54h18l5 20H36z"/>',
-      k: '<path d="M46 11h8v9h8v7h-8v8h-8v-8h-8v-7h8z"/><path d="M42 42q8 8 16 0l8 12-4 19H38l-4-19z"/>'
+    french: {
+      p: '<circle cx="50" cy="23" r="9.5"/><path d="M42 35q-9 8-3 17l4 5-6 18h26l-6-18 4-5q6-9-3-17-8 8-16 0z"/>',
+      n: '<path d="M28 77q-4-17 7-27l9-9-5-7q6-10 17-7l7-13 9 7-2 13q11 9 10 18l-7 9 3 16z"/><path d="M36 46q14-6 23-22M41 48l11 2"/>',
+      b: '<path d="M50 9q15 12 13 26-1 10-12 18l10 22H38l10-22q-12-8-12-19 0-13 14-25z"/><path d="m45 22 11 14-8 12"/>',
+      r: '<path d="M29 18h9v11h7V18h10v11h7V18h9v20l-6 8v31H35V46l-6-8z"/><path d="M39 51h22M39 58h22M39 65h22"/>',
+      q: '<path d="m27 30 13 12 10-25 10 25 13-12-5 30H32z"/><circle cx="27" cy="26" r="4"/><circle cx="50" cy="17" r="4"/><circle cx="73" cy="26" r="4"/><path d="M36 61q14-5 28 0l4 15H32z"/>',
+      k: '<path d="M46 11h8v10h10v8H54v10h-8V29H36v-8h10z"/><path d="M36 48q7-8 14-2 7-6 14 2 6 7 3 18l-4 14H37l-4-14q-3-11 3-18z"/>'
     },
-    minimal: {
-      p: '<circle cx="50" cy="23" r="9"/><path d="M42 35q-7 7-2 15l4 5-5 17h22l-5-17 4-5q5-8-2-15-8 7-16 0z"/>',
-      n: '<path d="M30 73 29 57 40 44 38 36 49 28 58 31 62 21 69 27 66 39 74 49 69 56 72 73z"/>',
-      b: '<path d="M50 15 62 34 56 45 63 57 59 72H41l-4-15 7-12-6-11z"/><path d="m47 27 7 10-6 9"/>',
-      r: '<path d="M34 24h10v8h12v-8h10v15l-5 5v29H39V44l-5-5z"/>',
-      q: '<path d="m32 29 12 13 6-22 6 22 12-13-4 25H36z"/><circle cx="32" cy="25" r="3"/><circle cx="50" cy="20" r="3"/><circle cx="68" cy="25" r="3"/>',
-      k: '<path d="M46 16h8v9h8v7h-8v8h-8v-8h-8v-7h8z"/><path d="M40 45q10 8 20 0l7 27H33z"/>'
+    engraved: {
+      p: '<circle cx="50" cy="24" r="10"/><path d="M41 37q-7 8-3 16l5 7-5 15h24l-5-15 5-7q4-9-3-16-9 7-18 0z"/><path d="M44 57h12"/>',
+      n: '<path d="M29 77q-4-15 6-25l9-9-5-7 10-9 10 3 6-14 9 7-1 13q10 8 9 18l-7 9 4 14z"/><path d="M36 46q14-8 23-23M41 50h10"/>',
+      b: '<path d="M50 12q13 10 13 23 0 10-10 18l10 22H37l10-22q-10-8-10-18 0-13 13-23z"/><circle cx="50" cy="34" r="8"/><path d="m44 29 12 11"/>',
+      r: '<path d="M29 21h11v9h7v-9h7v9h7v-9h11v18l-6 7v31H35V46l-6-7z"/><path d="M39 50h22v21H39z"/><path d="M43 55v11M50 53v14M57 55v11"/>',
+      q: '<path d="m27 29 12 13 11-23 11 23 12-13-5 30H32z"/><circle cx="27" cy="25" r="4"/><circle cx="50" cy="18" r="4"/><circle cx="73" cy="25" r="4"/><path d="M37 61h26l4 15H33zM43 65h14"/>',
+      k: '<path d="M45 12h10v8h9v8h-9v8H45v-8h-9v-8h9z"/><path d="M38 46q12 10 24 0 7 8 4 18l-4 14H38l-4-14q-3-10 4-18z"/><path d="M42 69h16"/>'
     },
-    imperial: {
-      p: '<circle cx="50" cy="22" r="10"/><path d="M39 36q-7 8-1 16l4 6-5 16h26l-5-16 4-6q6-9-2-16-4 7-10 7t-11-7z"/><path d="M42 55h16"/>',
-      n: '<path d="M28 76q-5-17 7-28l-4-9 11-8 10 3 5-16 10 7-1 12 11 10-5 12 4 17z"/><path d="M36 46q15-8 22-24M40 49l13 1"/>',
-      b: '<path d="M50 11q16 14 13 27-2 8-10 15l9 22H38l10-22q-9-8-10-16-1-13 12-26z"/><path d="m43 25 14 14-8 11"/>',
-      r: '<path d="M28 18h11v11h7V18h8v11h7V18h11v20l-6 7v30H34V45l-6-7z"/><path d="M38 49h24M38 56h24M38 63h24"/>',
-      q: '<path d="m25 28 14 14 11-27 11 27 14-14-5 31H30z"/><circle cx="25" cy="24" r="4"/><circle cx="50" cy="12" r="4"/><circle cx="75" cy="24" r="4"/><path d="M35 59h30l5 16H30z"/>',
-      k: '<path d="M44 12h12v8h8v8h-8v9H44v-9h-8v-8h8z"/><path d="M35 45q15 13 30 0l5 29H30z"/>'
-    },
-    cavalry: {
-      p: '<circle cx="50" cy="25" r="10"/><path d="M42 38q-8 7-3 16l4 6-4 15h22l-4-15 4-6q5-10-3-16-8 8-16 0z"/>',
-      n: '<path d="M26 76q-2-12 8-22l-4-12 10-12 10 4 8-15 10 6-1 12q12 8 11 18l-7 6 3 15z"/><path d="M38 44q11-8 21-25M43 47l12 2"/><circle cx="62" cy="35" r="2.4" fill="currentColor"/>',
-      b: '<path d="M50 13q12 10 12 23 0 10-9 18l9 23H38l10-23q-10-8-10-18 0-13 12-23z"/><path d="M50 19v25"/>',
-      r: '<path d="M30 23h10v9h7v-9h7v9h7v-9h10v17l-6 7v29H36V47l-6-7z"/><path d="M40 52h20v18H40z"/>',
-      q: '<path d="m29 27 12 15 9-24 9 24 12-15-5 31H34z"/><circle cx="29" cy="23" r="4"/><circle cx="50" cy="16" r="4"/><circle cx="71" cy="23" r="4"/><path d="M38 59h24l4 16H34z"/>',
-      k: '<path d="M46 14h8v9h9v8h-9v8h-8v-8h-9v-8h9z"/><path d="M38 44q12 10 24 0l6 30H32z"/>'
-    },
-    club: {
-      p: '<circle cx="50" cy="25" r="11"/><path d="M39 39q-9 8-3 18l4 7-5 13h30l-5-13 4-7q6-10-3-18-11 9-22 0z"/>',
-      n: '<path d="M27 76q-5-14 4-24l8-8-4-7 12-9 10 4 5-14 10 8-2 13 9 12-7 12 4 13z"/><path d="M36 46q13-8 23-24M40 50h11"/>',
-      b: '<path d="M50 14q13 9 13 22-1 11-10 18l11 22H36l11-22q-10-8-10-18 0-13 13-22z"/><path d="m44 28 12 13-8 10"/>',
-      r: '<path d="M29 20h12v9h8v-9h9v9h8v-9h9v18l-6 6v31H35V44l-6-6z"/><path d="M38 49h24v23H38z"/>',
-      q: '<path d="m26 27 14 15 10-24 10 24 14-15-6 32H32z"/><circle cx="26" cy="23" r="4"/><circle cx="50" cy="16" r="4"/><circle cx="74" cy="23" r="4"/><path d="M36 59h28l5 16H31z"/>',
-      k: '<path d="M44 15h12v8h9v8h-9v8H44v-8h-9v-8h9z"/><path d="M34 45q16 13 32 0l6 29H28z"/>'
+    bold: {
+      p: '<circle cx="50" cy="22" r="11"/><path d="M39 36q-9 8-3 18l4 6-5 17h30l-5-17 4-6q6-10-3-18-11 8-22 0z"/>',
+      n: '<path d="M27 78q-4-17 8-27l7-8-4-8 12-9 11 3 7-14 10 9-2 13q10 9 8 18l-7 9 4 14z"/><path d="M37 45q14-7 23-23"/>',
+      b: '<path d="M50 10q16 12 14 27-1 10-12 18l11 22H37l11-22q-12-8-12-19 0-14 14-26z"/><circle cx="50" cy="36" r="7"/><path d="M48 31h4v10h-4z"/>',
+      r: '<path d="M26 18h12v11h8V18h8v11h8V18h12v21l-6 8v31H32V47l-6-8z"/><path d="M38 50h24v23H38z"/>',
+      q: '<path d="m22 29 16 13 4-22 8 13 8-13 4 22 16-13-7 33H29z"/><circle cx="22" cy="25" r="4.5"/><circle cx="42" cy="20" r="4.5"/><circle cx="50" cy="31" r="4.5"/><circle cx="58" cy="20" r="4.5"/><circle cx="78" cy="25" r="4.5"/><path d="M33 63h34l5 14H28z"/>',
+      k: '<path d="M44 10h12v9h10v9H56v9H44v-9H34v-9h10z"/><path d="M33 48q17 14 34 0l7 30H26z"/>'
     }
   };
 
@@ -139,7 +119,8 @@
     const familyBase = feet[config.family];
     const details = detailLines[type] || "";
     const outline = config.finish === "outline";
-    return `<span class="piece-art-wrap"><svg class="piece-art shape-${config.family} finish-${config.finish}" data-finish="${config.finish}" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs><linearGradient id="${key}-fill" x1="0" y1="0" x2=".18" y2="1"><stop offset="0" stop-color="${stops[0]}"/><stop offset=".46" stop-color="${stops[0]}"/><stop offset="1" stop-color="${stops[1]}"/></linearGradient></defs><g class="piece-body" fill="url(#${key}-fill)" stroke="${edge}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${form}${familyBase}</g><g class="piece-engraving" fill="none" stroke="${edge}" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">${details}</g>${outline ? `<g class="piece-outline" fill="none" stroke="${edge}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${form}${familyBase}</g>` : ""}<path class="piece-glint" d="M${config.family === "geometric" ? "38 28l5 6" : "38 29c2-5 5-8 9-11"}" fill="none" stroke="rgba(255,255,255,.58)" stroke-width="2" stroke-linecap="round"/></svg></span>`;
+    const silhouette = { tall:"translate(7 0) scale(.86 1.04)", geometric:"translate(-1 -1) scale(1.02 1.03)", regency:"scale(.98 1)", minimal:"translate(6 2) scale(.88 .96)", imperial:"translate(-3 -1) scale(1.06 1.02)", cavalry:"translate(-2 0) scale(1.04 1)", club:"translate(-4 3) scale(1.08 .96)" }[config.family] || "";
+    return `<span class="piece-art-wrap"><svg class="piece-art shape-${config.family} finish-${config.finish}" data-finish="${config.finish}" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs><linearGradient id="${key}-fill" x1="0" y1="0" x2=".18" y2="1"><stop offset="0" stop-color="${stops[0]}"/><stop offset=".46" stop-color="${stops[0]}"/><stop offset="1" stop-color="${stops[1]}"/></linearGradient></defs><g transform="${silhouette}"><g class="piece-body" fill="url(#${key}-fill)" stroke="${edge}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${form}${familyBase}</g><g class="piece-engraving" fill="none" stroke="${edge}" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">${details}</g>${outline ? `<g class="piece-outline" fill="none" stroke="${edge}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${form}${familyBase}</g>` : ""}</g><path class="piece-glint" d="M${config.family === "geometric" ? "38 28l5 6" : "38 29c2-5 5-8 9-11"}" fill="none" stroke="rgba(255,255,255,.58)" stroke-width="2" stroke-linecap="round"/></svg></span>`;
   }
 
   window.pieceVisual = pieceVisual;
