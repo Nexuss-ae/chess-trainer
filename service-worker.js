@@ -1,16 +1,16 @@
-const CACHE_NAME = "chess-trainer-7.1.16-inline-appearance-fix";
+const CACHE_NAME = "chess-trainer-7.1.18-inline-appearance-fix";
 const APP_ROOT = self.registration.scope;
 const APP_INDEX = new URL("index.html", APP_ROOT).href;
 const CORE = [
   APP_ROOT,
   APP_INDEX,
-  new URL("favicon.svg?v=7.1.16", APP_ROOT).href,
-  new URL("favicon.png?v=7.1.16", APP_ROOT).href,
+  new URL("favicon.svg?v=7.1.18", APP_ROOT).href,
+  new URL("favicon.png?v=7.1.18", APP_ROOT).href,
   new URL("favicon.ico", APP_ROOT).href,
   new URL("vendor/qrcode.min.js", APP_ROOT).href,
   new URL("vendor/jsQR.js", APP_ROOT).href,
-  new URL("account-tactics.css?v=7.1.16", APP_ROOT).href,
-  new URL("account-tactics.js?v=7.1.16", APP_ROOT).href,
+  new URL("account-tactics.css?v=7.1.18", APP_ROOT).href,
+  new URL("account-tactics.js?v=7.1.18", APP_ROOT).href,
   new URL("tactics.json", APP_ROOT).href
 ];
 

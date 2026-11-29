@@ -1,4 +1,4 @@
-/* Original inline vector chessmen and lightweight, offline board-material finishes. */
+/* Styles for the copied piece sprites and offline board-material finishes. */
 .piece-art-wrap{display:inline-block;width:1em;height:1em;line-height:0;vertical-align:middle;flex:0 0 1em}
 .piece-art{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 1px rgba(0,0,0,.28));transform:translateZ(0)}
 .piece-art .piece-body{transition:filter .18s ease}
