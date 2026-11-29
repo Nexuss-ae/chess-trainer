@@ -1,10 +1,10 @@
-Chess Trainer 7.1.18 — Inline appearance fix
+Chess Trainer 7.1.19 — Inline appearance fix
 
 WHAT CHANGED
 - Embedded the piece renderer and appearance styles directly in index.html so a missing separately deployed asset cannot stop the board from starting.
-- Bumped the application and service-worker cache version to 7.1.18.
+- Bumped the application and service-worker cache version to 7.1.19.
 - Added General, Design, and Audio tabs in Settings, with each control moved into the appropriate section.
-- Restored the original standard chess glyphs as the only piece style and removed the piece-shapes tab from Design settings.
+- Kept the original standard chess glyphs as the only piece style; softened board marks and made right-drag arrows appear on release with orthogonal bends.
 
 RAILWAY STORAGE
 For account records to survive a redeploy or restart, add a Railway Volume to this service and mount it at /data. Add the service variable DATA_DIR=/data. Without a volume, account records are kept in the container filesystem and may be lost on redeploy. Use the included Dockerfile and deploy this folder as the project root.
