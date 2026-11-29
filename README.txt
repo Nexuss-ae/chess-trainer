@@ -1,6 +1,11 @@
-Chess Trainer 7.1.10 — Runtime hotfix
+Chess Trainer 7.1.11 — Design library and settings
 
 WHAT CHANGED
+- Added General, Design, and Audio tabs in Settings, with each control moved into the appropriate section.
+- Added twelve visual piece styles with original vector silhouettes in Staunton, geometric, and Regency forms, plus shaded porcelain, carved wood, glass, marble, and outline finishes. The selected style carries through the game board, live preview, promotions, captured-piece tray, and drag piece.
+- Expanded board finishes to eleven choices, including oak, walnut, maple, felt, slate, marble, linen, leather, carbon weave, and glazed ceramic, using detailed CSS textures that work offline.
+- Added the appearance scripts and styles to the offline service-worker cache.
+- Retained the 7.1.10 startup syntax fix.
 - Fixed the missing separator in the main game script that caused a syntax error, blank board, empty opening list, and broken tactics startup.
 - Added a dedicated Design Studio tab in Settings, with separate Board, Pieces, Texture, and Presets sections.
 - Added a live preview of the standard starting position beside the design controls. Board palettes, custom light/dark colors, piece styles, and materials update the preview immediately and save on this device.
