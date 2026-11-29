@@ -1,6 +1,8 @@
-Chess Trainer 7.1.11 — Design library and settings
+Chess Trainer 7.1.12 — Inline appearance fix
 
 WHAT CHANGED
+- Embedded the piece renderer and appearance styles directly in index.html so a missing separately deployed asset cannot stop the board from starting.
+- Bumped the application and service-worker cache version to 7.1.12.
 - Added General, Design, and Audio tabs in Settings, with each control moved into the appropriate section.
 - Added twelve visual piece styles with original vector silhouettes in Staunton, geometric, and Regency forms, plus shaded porcelain, carved wood, glass, marble, and outline finishes. The selected style carries through the game board, live preview, promotions, captured-piece tray, and drag piece.
 - Expanded board finishes to eleven choices, including oak, walnut, maple, felt, slate, marble, linen, leather, carbon weave, and glazed ceramic, using detailed CSS textures that work offline.
