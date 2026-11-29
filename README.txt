@@ -1,16 +1,18 @@
-Chess Trainer 7.1.12 — Inline appearance fix
+Chess Trainer 7.1.14 — Inline appearance fix
 
 WHAT CHANGED
 - Embedded the piece renderer and appearance styles directly in index.html so a missing separately deployed asset cannot stop the board from starting.
-- Bumped the application and service-worker cache version to 7.1.12.
+- Bumped the application and service-worker cache version to 7.1.14.
 - Added General, Design, and Audio tabs in Settings, with each control moved into the appropriate section.
-- Added twelve visual piece styles with original vector silhouettes in Staunton, geometric, and Regency forms, plus shaded porcelain, carved wood, glass, marble, and outline finishes. The selected style carries through the game board, live preview, promotions, captured-piece tray, and drag piece.
+- Reworked the piece library around eight visibly different silhouettes: Classic Staunton, Tall, Geometric, Regency, Minimal, Imperial, Cavalry, and Club. Shape choices use a consistent finish so the silhouette is easy to compare; board materials stay in their separate Board texture section.
+- Fixed the standard-position preview so it redraws the pieces immediately whenever a shape is selected. The selected shape also updates the active board.
 - Expanded board finishes to eleven choices, including oak, walnut, maple, felt, slate, marble, linen, leather, carbon weave, and glazed ceramic, using detailed CSS textures that work offline.
 - Added the appearance scripts and styles to the offline service-worker cache.
 - Retained the 7.1.10 startup syntax fix.
 - Fixed the missing separator in the main game script that caused a syntax error, blank board, empty opening list, and broken tactics startup.
-- Added a dedicated Design Studio tab in Settings, with separate Board, Pieces, Texture, and Presets sections.
+- Added a dedicated Design Studio tab in Settings, with separate Board, Piece shapes, Board texture, Background, and Presets sections.
 - Added a live preview of the standard starting position beside the design controls. Board palettes, custom light/dark colors, piece styles, and materials update the preview immediately and save on this device.
+- Added a Background section with ten offline-ready page looks (including grass, chessboard, wood, sky, galaxy, aurora, ocean, sunset, and midnight) plus a custom color picker. The selection is saved on the device.
 - Renamed the tactics line-reveal button to Solution and arranged controls as Hint, Solution, Restart puzzle, Next puzzle.
 - Removed the old opening-trainer Solution and Restart buttons and added a working Restart puzzle control to tactics training.
 - Rebuilt board movement visuals: click-to-move glides smoothly from its source square to the destination, while drag-and-drop follows the pointer and snaps into place immediately on release. Opponent and automatic moves glide too.
