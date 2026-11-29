@@ -1,9 +1,18 @@
-Chess Trainer 7.1.7 — Accounts and tactics
+Chess Trainer 7.1.9 — Accounts and tactics
 
 WHAT CHANGED
+- Added a dedicated Design Studio tab in Settings, with separate Board, Pieces, Texture, and Presets sections.
+- Added a live preview of the standard starting position beside the design controls. Board palettes, custom light/dark colors, piece styles, and materials update the preview immediately and save on this device.
 - Renamed the tactics line-reveal button to Solution and arranged controls as Hint, Solution, Restart puzzle, Next puzzle.
 - Removed the old opening-trainer Solution and Restart buttons and added a working Restart puzzle control to tactics training.
 - Rebuilt board movement visuals: click-to-move glides smoothly from its source square to the destination, while drag-and-drop follows the pointer and snaps into place immediately on release. Opponent and automatic moves glide too.
+- Ensured the first move is animated by syncing the displayed move-history baseline before each move.
+- Kept click-move pieces at their exact board size and moved them in a straight path with translation only.
+- Changed the selected square to a full pale-yellow highlight while keeping the piece fully opaque.
+- Added right-click annotations: toggle a pale-red square with a right-click, or hold and drag between squares to add/remove a yellow arrow.
+- Fixed the first move so its animation starts reliably, and kept the moving piece at exactly the same size along the straight path between squares.
+- Changed the selected square from a yellow circle to a full pale-yellow square; the piece remains fully opaque.
+- Added right-click annotations: right-click a square to toggle a soft red highlight, or hold and drag right-click to add or remove a yellow move arrow.
 - Added 1,999 distinct Lichess puzzle positions with recorded solution lines, difficulty ratings, and tactical themes. The set includes a second sample with a much broader endgame selection.
 - Added progressive tactics training with rating, level, streak, accuracy, hints, line reveal, and motif filters. Progress is stored with the account and cached on this device.
 - Added account registration and sign-in. Usernames are unique; display names may repeat. Passwords are never stored in plain text; the server stores a salted scrypt hash.
