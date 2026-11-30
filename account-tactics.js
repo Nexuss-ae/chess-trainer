@@ -138,8 +138,11 @@
     if (visible) target.style.visibility = "visible";
   }
   function setAuthUser(user, remember, offline, preserveExpiry) {
+    const profileChanged = !accountUser || accountUser.username !== user.username || accountUser.displayName !== user.displayName || accountUser.avatar !== user.avatar;
     accountUser = user;
     accountOffline = !!offline;
+    if (profileChanged) resetProfileEditor();
+    else updateProfileControls();
     const priorCache = readJson(AUTH_CACHE_KEY, null);
     const sameCachedUser = priorCache && priorCache.user && priorCache.user.username.toLowerCase() === user.username.toLowerCase();
     const remembered = preserveExpiry && sameCachedUser ? priorCache.remembered !== false : remember !== false;
@@ -199,6 +202,153 @@
       button.textContent = register ? "Create account" : "Sign in";
     }
   }
+
+  let draftAvatar = null;
+  let profileSaving = false;
+  let profileReading = false;
+  let pictureRevision = 0;
+
+  function drawAvatar(target, picture, name) {
+    target.replaceChildren();
+    if (picture) {
+      const img = new Image();
+      img.alt = "";
+      img.src = picture;
+      target.append(img);
+    } else {
+      target.textContent = Array.from(name || "?")[0].toLocaleUpperCase();
+    }
+  }
+  function updateProfileControls() {
+    const form = $id("ctProfileForm");
+    if (!form) return;
+    const offline = !navigator.onLine || accountOffline;
+    form.querySelector("fieldset").disabled = !accountUser || offline || profileSaving;
+    $id("ctSaveProfile").disabled = profileReading;
+    $id("ctRemovePhoto").disabled = !draftAvatar && !profileReading;
+    $id("ctProfileOffline").hidden = !offline;
+  }
+  function resetProfileEditor() {
+    if (!accountUser || !$id("ctProfileForm")) return;
+    pictureRevision++;
+    profileReading = false;
+    draftAvatar = accountUser.avatar || null;
+    $id("ctProfileName").value = accountUser.displayName;
+    $id("ctProfileUsername").textContent = "@" + accountUser.username;
+    $id("ctProfileFile").value = "";
+    drawAvatar($id("ctProfileAvatar"), draftAvatar, accountUser.displayName);
+    updateProfileControls();
+  }
+  async function thumbnail(file) {
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 6 * 1024 * 1024) {
+      throw new Error("Choose a JPG, PNG or WebP image up to 6 MB.");
+    }
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const size = Math.min(img.naturalWidth, img.naturalHeight);
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 160;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, 160, 160);
+      ctx.drawImage(img, (img.naturalWidth - size) / 2, (img.naturalHeight - size) / 2, size, size, 0, 0, 160, 160);
+      return canvas.toDataURL("image/jpeg", 0.82);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  function installProfileEditor() {
+    $id("generalView").innerHTML = `
+      <form id="ctProfileForm" class="ct-profile-form">
+        <h3>Your account</h3>
+        <fieldset disabled>
+          <div class="ct-profile-identity">
+            <span id="ctProfileAvatar" class="ct-avatar" aria-hidden="true"></span>
+            <div><strong id="ctProfileUsername"></strong><small>Username</small></div>
+          </div>
+          <label>Display name<input id="ctProfileName" maxlength="32" required autocomplete="nickname"></label>
+          <label>Profile picture<input id="ctProfileFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+          <small>Your picture appears in your settings and sidebar.</small>
+          <div class="ct-profile-actions">
+            <button id="ctSaveProfile" class="primary" type="submit">Save changes</button>
+            <button id="ctRemovePhoto" type="button">Remove picture</button>
+          </div>
+        </fieldset>
+        <small id="ctProfileOffline" hidden>Connect to the internet to edit your profile.</small>
+        <p id="ctProfileStatus" role="status"></p>
+      </form>
+      <button type="button" id="ctLogout" class="ct-logout">Sign out</button>`;
+    const status = $id("ctProfileStatus");
+    $id("ctProfileFile").addEventListener("change", async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      const revision = ++pictureRevision;
+      profileReading = true;
+      status.textContent = "";
+      updateProfileControls();
+      try {
+        const picture = await thumbnail(file);
+        if (revision !== pictureRevision) return;
+        draftAvatar = picture;
+        drawAvatar($id("ctProfileAvatar"), picture, accountUser.displayName);
+      } catch (error) {
+        if (revision === pictureRevision) {
+          event.target.value = "";
+          status.textContent = error.name === "EncodingError" ? "This image could not be opened." : error.message;
+        }
+      } finally {
+        if (revision === pictureRevision) { profileReading = false; updateProfileControls(); }
+      }
+    });
+    $id("ctRemovePhoto").onclick = () => {
+      pictureRevision++;
+      profileReading = false;
+      draftAvatar = null;
+      $id("ctProfileFile").value = "";
+      drawAvatar($id("ctProfileAvatar"), null, $id("ctProfileName").value);
+      status.textContent = "Save changes to remove your picture.";
+      updateProfileControls();
+    };
+    $id("ctProfileForm").onsubmit = async event => {
+      event.preventDefault();
+      if (!accountUser || accountOffline || profileSaving || profileReading) return;
+      profileSaving = true;
+      status.textContent = "Saving…";
+      updateProfileControls();
+      try {
+        const result = await api("/api/profile", {
+          method: "PUT",
+          body: JSON.stringify({ displayName: $id("ctProfileName").value.trim(), avatar: draftAvatar })
+        });
+        setAuthUser(result.user, false, false, true);
+        status.textContent = "Profile saved.";
+      } catch (error) { status.textContent = error.message; }
+      finally { profileSaving = false; updateProfileControls(); }
+    };
+    window.addEventListener("offline", updateProfileControls);
+    window.addEventListener("online", updateProfileControls);
+  }
+
+  function installVisitNotice() {
+    const dialog = document.createElement("dialog");
+    dialog.id = "ctVisitNotice";
+    dialog.setAttribute("aria-labelledby", "ctNoticeTitle");
+    dialog.setAttribute("aria-describedby", "ctNoticeMessage");
+    dialog.innerHTML = `<h2 id="ctNoticeTitle">Host to-do list</h2>
+      <p id="ctNoticeMessage">The host’s to-do list may have changed since your last visit. You can find it in the sidebar.</p>
+      <form method="dialog"><button type="submit" class="primary" autofocus>Got it</button></form>`;
+    document.body.append(dialog);
+    dialog.addEventListener("close", () => {
+      if (!$id("ctAuthGate").hidden) $id("ctAuthUsername").focus();
+    });
+    dialog.showModal();
+    window.addEventListener("pageshow", event => {
+      if (event.persisted && !dialog.open) dialog.showModal();
+    });
+  }
   function renderAccountChip() {
     const host = $id("ctAccountChip");
     if (!host || !accountUser) return;
@@ -207,7 +357,13 @@
     display.textContent = accountUser.displayName;
     const username = document.createElement("small");
     username.textContent = "@" + accountUser.username + (navigator.onLine ? " · online" : " · offline");
-    host.append(display, username);
+    const avatar = document.createElement("span");
+    avatar.className = "ct-avatar";
+    avatar.setAttribute("aria-hidden", "true");
+    drawAvatar(avatar, accountUser.avatar, accountUser.displayName);
+    const names = document.createElement("div");
+    names.append(display, username);
+    host.append(avatar, names);
   }
   function installAccountUi() {
     const nav = $id("modeTabs");
@@ -217,11 +373,7 @@
     accountChip.className = "ct-account-chip";
     accountChip.setAttribute("aria-live", "polite");
     if (foot) foot.before(accountChip);
-    const panel = document.createElement("section");
-    panel.id = "ctAccountCard";
-    panel.className = "card ct-account-card";
-    panel.innerHTML = '<div class="cardhead"><span class="cardtitle">Users</span><span class="eyebrow">Your account</span></div><div class="ct-account-header"><div><strong id="ctAccountDisplay"></strong><small id="ctAccountUsername"></small></div><button type="button" id="ctLogout" class="ct-logout">Sign out</button></div><p class="sub" style="margin:13px 0 6px">Display names can repeat. Usernames are unique.</p><div id="ctUserList" class="ct-users"><span class="ct-user-empty">Loading signed-in players…</span></div>';
-    $id("pn").append(panel);
+    installProfileEditor();
     const tactic = document.createElement("section");
     tactic.id = "ctTacticsPanel";
     tactic.className = "card ct-tactics-panel";
@@ -230,7 +382,15 @@
     const planned = document.createElement("section");
     planned.id = "ctPlannedPanel";
     planned.className = "card ct-planned-panel";
-    planned.innerHTML = '<div class="cardhead"><span class="cardtitle">Host to-do list</span><span class="eyebrow">Still to do</span></div><p class="sub">This list shows the changes the host still wants to make. Tell me what should be added and I can put it here in a future update.</p><div class="ct-roadmap-empty"><span aria-hidden="true">✦</span><strong>Nothing to do yet</strong><p>The host’s next requested change can be added here.</p></div>';
+
+    planned.innerHTML = `<div class="cardhead"><h2 class="cardtitle">Host to-do list</h2></div>
+      <ul class="ct-host-tasks">
+        <li>Fix the remaining bugs in piece movement and move animations.</li>
+        <li>Make playing on the board feel smoother and more comfortable.</li>
+        <li><strong>Under consideration</strong> · Let players choose between different piece designs.</li>
+        <li>Fix the issue that sometimes prevents the site from loading.</li>
+        <li>Make the trainer open and work reliably offline after the first visit.</li>
+      </ul>`;
     $id("pn").append(planned);
     const usersPage = document.createElement("section");
     usersPage.id = "ctUsersPage";
@@ -280,13 +440,7 @@
     } catch (_) { list.innerHTML = '<span class="ct-user-empty">Could not reach the user list. Make sure the latest server package is deployed.</span>'; }
   }
   async function refreshPublicUsers() { await loadSiteUsers($id("ctPublicUserList")); }
-  async function updateAccountPanel() {
-    if (!accountUser) return;
-    $id("ctAccountDisplay").textContent = accountUser.displayName;
-    $id("ctAccountUsername").textContent = "@" + accountUser.username;
-    renderAccountChip();
-    await loadSiteUsers($id("ctUserList"));
-  }
+  function updateAccountPanel() { renderAccountChip(); }
   async function logoutAccount() {
     try { if (!accountOffline) await api("/api/logout", { method: "POST", body: "{}" }); } catch (_) {}
     accountUser = null;
@@ -593,6 +747,7 @@
     if (!move) return;
     const expected = tacticLine[tacticMoveIndex];
     if (!tacticMoveMatches(move, expected)) {
+      boardMoveIntent = null;
       tacticMistakes++;
       tacticProgress.misses++;
       tacticProgress.streak = 0;
@@ -613,7 +768,10 @@
       $id("ctTacticFeedback").className = "ct-tactic-feedback good";
       saveTacticSession();
       if (tacticMoveIndex >= tacticLine.length) completeTactic();
-      else if (g.turn() !== tacticPlayerColor) scheduleTacticReply();
+      else if (g.turn() !== tacticPlayerColor) {
+        render();
+        scheduleTacticReply();
+      }
       else render();
     }
   }
@@ -776,5 +934,6 @@
     return nativeRestoreLast();
   };
   updateTacticStats();
+  installVisitNotice();
   bootAccount();
 })();

@@ -54,6 +54,21 @@ function parseCookies(header) {
 }
 function tokenHash(token) { return crypto.createHash("sha256").update(token).digest("hex"); }
 function publicUser(user) { return { username: user.username, displayName: user.displayName }; }
+
+function ownProfile(user) {
+  return { ...publicUser(user), avatar: user.avatar || null };
+}
+function validAvatar(value) {
+  if (value === null) return true;
+  if (typeof value !== "string" || value.length > 48 * 1024) return false;
+  const prefix = "data:image/jpeg;base64,";
+  if (!value.startsWith(prefix)) return false;
+  const data = value.slice(prefix.length);
+  if (!/^[a-zA-Z0-9+/]+={0,2}$/.test(data)) return false;
+  const jpeg = Buffer.from(data, "base64");
+  return jpeg.length >= 4 && jpeg.readUInt16BE(0) === 0xffd8 &&
+    jpeg.readUInt16BE(jpeg.length - 2) === 0xffd9;
+}
 function currentUser(req) {
   const token = parseCookies(req.headers.cookie)[SESSION_NAME];
   if (!token) return null;
@@ -77,7 +92,7 @@ function safeProgress(input) {
 }
 async function saveDb() {
   const content = JSON.stringify(db);
-  writeChain = writeChain.then(async () => {
+  writeChain = writeChain.catch(() => {}).then(async () => {
     await fs.promises.mkdir(DATA_DIR, { recursive: true });
     const temp = DATA_FILE + ".tmp";
     await fs.promises.writeFile(temp, content, { mode: 0o600 });
@@ -151,7 +166,7 @@ async function handleApi(req, res, url) {
     createSession(req, res, user, body.remember === true);
     await saveDb();
     pruneSessions();
-    return sendJson(res, 201, { user: publicUser(user), progress: user.progress });
+    return sendJson(res, 201, { user: ownProfile(user), progress: user.progress });
   }
   if (url.pathname === "/api/login" && req.method === "POST") {
     if (!allowedAttempt(req, res)) return;
@@ -173,7 +188,7 @@ async function handleApi(req, res, url) {
     if (!valid) return sendJson(res, 401, { error: "Username or password is incorrect." });
     createSession(req, res, user, body.remember === true);
     await saveDb();
-    return sendJson(res, 200, { user: publicUser(user), progress: user.progress || {} });
+    return sendJson(res, 200, { user: ownProfile(user), progress: user.progress || {} });
   }
   if (url.pathname === "/api/logout" && req.method === "POST") {
     const token = parseCookies(req.headers.cookie)[SESSION_NAME];
@@ -185,7 +200,7 @@ async function handleApi(req, res, url) {
   if (url.pathname === "/api/me" && req.method === "GET") {
     const user = currentUser(req);
     if (!user) { clearCookie(req, res); return sendJson(res, 401, { error: "Please sign in." }); }
-    return sendJson(res, 200, { user: publicUser(user) });
+    return sendJson(res, 200, { user: ownProfile(user) });
   }
   if (url.pathname === "/api/users" && req.method === "GET") {
     const users = Object.values(db.users).map(publicUser).sort((a, b) =>
@@ -197,6 +212,26 @@ async function handleApi(req, res, url) {
   if (!user) return sendJson(res, 401, { error: "Please sign in again." });
   const key = user.username.toLowerCase();
 
+
+  if (url.pathname === "/api/profile" && req.method === "PUT") {
+    const body = await readBody(req);
+    const displayName = typeof body?.displayName === "string" ? cleanText(body.displayName, 33) : "";
+    if (!displayName || displayName.length > 32) {
+      return sendJson(res, 400, { error: "Use 1–32 characters for your display name." });
+    }
+    if (!validAvatar(body.avatar)) {
+      return sendJson(res, 400, { error: "Please choose a different picture." });
+    }
+    const previousProfile = { displayName: user.displayName, avatar: user.avatar };
+    user.displayName = displayName;
+    user.avatar = body.avatar;
+    try { await saveDb(); }
+    catch (error) {
+      if (user.displayName === displayName && user.avatar === body.avatar) Object.assign(user, previousProfile);
+      throw error;
+    }
+    return sendJson(res, 200, { user: ownProfile(user) });
+  }
   if (url.pathname === "/api/progress" && req.method === "GET") {
     return sendJson(res, 200, { progress: user.progress || {} });
   }
@@ -217,6 +252,7 @@ async function serveStatic(req, res, url) {
   const relative = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
   const file = path.resolve(ROOT, relative);
   if (file !== ROOT && !file.startsWith(ROOT + path.sep)) { res.writeHead(403); return res.end("Forbidden"); }
+  if (file === path.resolve(DATA_FILE) || file === path.resolve(DATA_FILE + ".tmp")) { res.writeHead(404); return res.end("Not found"); }
   let stat;
   try { stat = await fs.promises.stat(file); } catch { res.writeHead(404); return res.end("Not found"); }
   if (!stat.isFile()) { res.writeHead(404); return res.end("Not found"); }
