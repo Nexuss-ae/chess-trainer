@@ -1,0 +1,43 @@
+/* Chess.com-inspired visual skin: familiar green board, charcoal surfaces, high-contrast controls. */
+:root{--chess-accent:#81b64c;--chess-accent-strong:#a3d160;--bg:#302e2b;--panel:#262421;--panel2:#3a3834;--hover:#484640;--glow:#34322f;--text:#f4f4f2;--muted:#b9b7b1;--line:#4b4944;--gold:#81b64c;--gold2:#a3d160;--light:#eeeed2;--dark:#769656;--green:#81b64c;--red:#e06452;--focus-ring:#a3d160}
+body{background:#302e2b;color:#f4f4f2}
+body[data-theme="green"]{--bg:#302e2b;--panel:#262421;--panel2:#3a3834;--hover:#484640;--line:#4b4944;--glow:#34322f;--text:#f4f4f2;--muted:#b9b7b1;--gold:#81b64c;--gold2:#a3d160;--light:#eeeed2;--dark:#769656;--green:#81b64c}
+#pn>.card,.design-card,.card{background:var(--panel);border-color:var(--line);box-shadow:0 2px 8px #0003}
+#bw{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 4px 18px #0003}
+#board{border:3px solid #4b4944;border-radius:4px;box-shadow:0 6px 20px #0005;overflow:hidden}
+#board .sq.l{background-color:var(--light)}
+#board .sq.d{background-color:var(--dark)}
+body[data-custom-board="true"] #board .sq.l{background-color:var(--custom-light)!important}
+body[data-custom-board="true"] #board .sq.d{background-color:var(--custom-dark)!important}
+#board .pc.w{color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:0 1px 1px #514b3b,0 2px 2px #28251f}
+#board .pc.b{color:#34342e!important;text-shadow:0 1px 0 #a4a08c,0 2px 1px #161613}
+button.primary,button.on,.primary{background:#81b64c;border-color:#9aca6d;color:#182113;font-weight:750}
+button:hover{border-color:#81b64c;background:color-mix(in srgb,var(--hover) 72%,#81b64c 28%)}
+button.primary:hover,.primary:hover,button.on:hover{background:#91c45b}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #a3d160;outline-offset:2px}
+input[type=checkbox]{accent-color:#81b64c}
+.turn-badge.your-turn{border-color:#81b64c;background:#81b64c24;color:#b8e28b}
+.app-sidebar{background:#262421;border-color:#42403b;box-shadow:8px 0 28px #0005}
+.sidebar-label{color:#8c8981}
+.app-sidebar nav button{border-radius:9px}
+.app-sidebar nav button.on{background:#81b64c;color:#1c2614;border-color:#81b64c}
+.app-sidebar nav button.on .nav-icon{color:#1c2614}
+.sidebar-head{border-color:#41403a}
+.sidebar-head .brandmark,.brandmark{border-radius:10px;border-color:#81b64c;background:#81b64c;color:#1d2814}
+.sidebar-foot{color:#aaa69d}
+.settings-view-tabs button.active,.design-category-tabs button.active{background:#81b64c;color:#1b2415;border-color:#a3d160}
+.board-palette .design-choice.active,.page-background-choice.active,.material-choice.active,.design-choice.active{border-color:#81b64c;box-shadow:0 0 0 1px #81b64c}
+.opening-branch-card.selected,.opening-line-choice.active{border-color:#81b64c}
+.sq.mark-red{box-shadow:inset 0 0 0 999px rgba(200,74,65,.76)!important}
+.sq.hint::after{border-color:#81b64c;background:rgba(129,182,76,.58)}
+.game-notice{border-color:#81b64c}
+@media(min-width:1180px){
+ .app-sidebar{inset:0 auto 0 0;width:224px;padding:16px 12px;transform:translateX(0);border-right:1px solid #42403b}
+ .app-sidebar nav{gap:13px;overflow:auto;scrollbar-width:thin}
+ .app-sidebar nav button{padding:9px 10px}
+ .sidebar-head #closeSidebar,.menu-toggle,.sidebar-backdrop{display:none!important}
+ main{max-width:1500px;margin:0 0 0 224px;padding:22px 24px 40px;grid-template-columns:minmax(390px,1.08fr) minmax(340px,.92fr);gap:18px}
+ header{padding-bottom:12px;border-bottom:1px solid #45423d}
+}
+@media(max-width:1179px){main{max-width:1240px}}
+@media(max-width:720px){#bw{padding:10px;border-radius:10px}.card{padding:13px}}
