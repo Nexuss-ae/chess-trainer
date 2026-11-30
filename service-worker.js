@@ -1,21 +1,23 @@
-const CACHE_NAME = "chess-trainer-7.3.0-account-only-storage";
+const CACHE_NAME = "chess-trainer-7.4.0-account-only-storage";
 const APP_ROOT = self.registration.scope;
 const APP_INDEX = new URL("index.html", APP_ROOT).href;
-const PIECES = ["w","b"].flatMap(side => ["p","n","b","r","q","k"].map(type => new URL("assets/pieces/" + side + type + ".png", APP_ROOT).href));
+const PIECES = ["", "ink/"].flatMap(folder => ["w","b"].flatMap(side => ["p","n","b","r","q","k"].map(type => new URL("assets/pieces/" + folder + side + type + ".png", APP_ROOT).href)));
 const PHOTOS = ["forest","playing-chess","silver-chess","mavericks","milky-way","sunset-lake","spider-man","jesko"];
 const CORE = [
   ...PIECES,
+  new URL("studio-controls.js?v=7.4.0", APP_ROOT).href,
+  new URL("studio-controls.css?v=7.4.0", APP_ROOT).href,
   ...PHOTOS.map(file => new URL("assets/backgrounds/previews/" + file + ".jpg", APP_ROOT).href),
   APP_ROOT,
   APP_INDEX,
-  new URL("favicon.svg?v=7.3.0", APP_ROOT).href,
-  new URL("favicon.png?v=7.3.0", APP_ROOT).href,
+  new URL("favicon.svg?v=7.4.0", APP_ROOT).href,
+  new URL("favicon.png?v=7.4.0", APP_ROOT).href,
   new URL("favicon.ico", APP_ROOT).href,
   new URL("vendor/qrcode.min.js", APP_ROOT).href,
   new URL("vendor/jsQR.js", APP_ROOT).href,
-  new URL("account-tactics.css?v=7.3.0", APP_ROOT).href,
-  new URL("chess-inspired.css?v=7.3.0", APP_ROOT).href,
-  new URL("account-tactics.js?v=7.3.0", APP_ROOT).href,
+  new URL("account-tactics.css?v=7.4.0", APP_ROOT).href,
+  new URL("chess-inspired.css?v=7.4.0", APP_ROOT).href,
+  new URL("account-tactics.js?v=7.4.0", APP_ROOT).href,
   new URL("tactics.json", APP_ROOT).href
 ];
 

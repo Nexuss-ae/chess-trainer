@@ -1021,7 +1021,7 @@
       if (options.length > 1 && options[0].promotion) {
         pendingPromotions = options;
         $id("promotionTitle").textContent = "Choose a promotion";
-        $id("promotionOptions").innerHTML = options.map(move => '<button type="button" data-promotion="' + move.promotion + '" aria-label="' + ({ q: "Queen", r: "Rook", b: "Bishop", n: "Knight" }[move.promotion] || move.promotion) + '"><span class="pc ' + g.turn() + '">' + GL[move.promotion] + "</span></button>").join("");
+        $id("promotionOptions").innerHTML = options.map(move => '<button type="button" data-promotion="' + move.promotion + '" aria-label="' + ({ q: "Queen", r: "Rook", b: "Bishop", n: "Knight" }[move.promotion] || move.promotion) + '"><span class="pc ' + g.turn() + '">' + window.pieceVisual(g.turn(), move.promotion) + "</span></button>").join("");
         $id("promotionPicker").hidden = false;
         return true;
       }

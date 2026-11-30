@@ -1,4 +1,4 @@
-Chess Trainer 7.3.0
+Chess Trainer 7.4.0
 
 Progress and game positions are stored on the signed-in account. The browser keeps only sign-in details and settings; progress changes are held in memory briefly while they sync. Unsynced offline changes are not saved.
 
@@ -12,3 +12,5 @@ Opening lines: automatically invented practice branches are disabled. Only curat
 Appearance: under Settings > Design > Background, select one of the eight bundled photographs, a color or a pattern. The photo selection is saved on this device. Viewed photos are cached by the service worker for offline reuse.
 
 The classic green board uses Chess.com’s Neo pieces, bundled locally from https://images.chesscomfiles.com/chess-themes/pieces/neo/150/. The layout is modeled on https://www.chess.com/play/computer. Background photos were supplied for this project.
+
+Design studio: Black & white selects Glossy glass. Adjust board transparency from 0 to 100 percent, switch between Neo and Classic Ink under Pieces and customize accent and panel tint under Interface. These settings are kept on this device. Classic Ink uses the supplied piece artwork, with matching queen glyphs added to complete the collection.
