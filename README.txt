@@ -1,4 +1,4 @@
-Chess Trainer 7.2.0
+Chess Trainer 7.3.0
 
 Progress and game positions are stored on the signed-in account. The browser keeps only sign-in details and settings; progress changes are held in memory briefly while they sync. Unsynced offline changes are not saved.
 
@@ -9,4 +9,6 @@ Railway setup required before deployment: attach a persistent Volume to this ser
 Local use: when not running on Railway, account data is stored in the app's .data folder.
 Opening lines: automatically invented practice branches are disabled. Only curated move sequences are offered; sequences are checked for legal moves before selection. Checkmate traps stay separate from ordinary openings.
 
-Visual update: Chess.com-inspired classic green-and-ivory board, charcoal interface, persistent desktop navigation, green action controls, and a smooth board preset. Uses the existing original chess pieces and local game rules.
+Appearance: under Settings > Design > Background, select one of the eight bundled photographs, a color or a pattern. The photo selection is saved on this device. Viewed photos are cached by the service worker for offline reuse.
+
+The classic green board uses Chess.com’s Neo pieces, bundled locally from https://images.chesscomfiles.com/chess-themes/pieces/neo/150/. The layout is modeled on https://www.chess.com/play/computer. Background photos were supplied for this project.
