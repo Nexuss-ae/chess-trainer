@@ -5,12 +5,18 @@ const crypto = require("node:crypto");
 const zlib = require("node:zlib");
 
 const ROOT = __dirname;
-const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, ".data");
+const IS_RAILWAY = !!(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID || process.env.RAILWAY_SERVICE_ID);
+const RAILWAY_VOLUME_DIR = process.env.RAILWAY_VOLUME_MOUNT_PATH || "";
+const DATA_DIR = RAILWAY_VOLUME_DIR || process.env.DATA_DIR || path.join(ROOT, ".data");
 const DATA_FILE = path.join(DATA_DIR, "accounts.json");
+const BACKUP_FILE = DATA_FILE + ".bak";
 const PORT = Number(process.env.PORT || 3000);
 const SESSION_NAME = "ct_session";
 const DAY = 24 * 60 * 60 * 1000;
 const MAX_BODY = 1024 * 1024;
+const ACCOUNT_PROGRESS_KEYS = new Set([
+  "ct", "ct_game_sessions_v53", "ct_pvp_sessions", "ct_tactics_progress", "ct_tactics_session"
+]);
 const MIME = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg",
@@ -84,7 +90,7 @@ function safeProgress(input) {
   const result = {};
   if (!input || typeof input !== "object" || Array.isArray(input)) return result;
   for (const [key, value] of Object.entries(input)) {
-    if (!/^ct(?:_|$)/.test(key) || /^ct_auth_/.test(key) || typeof value !== "string") continue;
+    if (!ACCOUNT_PROGRESS_KEYS.has(key) || typeof value !== "string") continue;
     if (value.length > 220000) continue;
     result[key] = value;
   }
@@ -94,11 +100,35 @@ async function saveDb() {
   const content = JSON.stringify(db);
   writeChain = writeChain.catch(() => {}).then(async () => {
     await fs.promises.mkdir(DATA_DIR, { recursive: true });
+    try {
+      const previous = await fs.promises.readFile(DATA_FILE);
+      // Never overwrite a database that has become unreadable without keeping
+      // the last known good copy first.
+      parseAccountDatabase(previous.toString("utf8"), DATA_FILE);
+      const backupTemp = BACKUP_FILE + ".tmp";
+      await fs.promises.writeFile(backupTemp, previous, { mode: 0o600 });
+      await fs.promises.rename(backupTemp, BACKUP_FILE);
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
     const temp = DATA_FILE + ".tmp";
     await fs.promises.writeFile(temp, content, { mode: 0o600 });
     await fs.promises.rename(temp, DATA_FILE);
+    const committedBackup = BACKUP_FILE + ".tmp";
+    await fs.promises.writeFile(committedBackup, content, { mode: 0o600 });
+    await fs.promises.rename(committedBackup, BACKUP_FILE);
   });
   return writeChain;
+}
+function parseAccountDatabase(text, source) {
+  let loaded;
+  try { loaded = JSON.parse(text); }
+  catch { throw new Error("Account database is damaged at " + source + "; refusing to replace it with an empty database."); }
+  if (!loaded || typeof loaded !== "object" || !loaded.users || typeof loaded.users !== "object" || Array.isArray(loaded.users)) {
+    throw new Error("Account database has an invalid structure at " + source + "; refusing to replace it.");
+  }
+  if (!loaded.sessions || typeof loaded.sessions !== "object" || Array.isArray(loaded.sessions)) loaded.sessions = {};
+  return loaded;
 }
 async function readBody(req) {
   let body = "";
@@ -144,6 +174,9 @@ function pruneSessions() {
   }
 }
 async function handleApi(req, res, url) {
+  if (req.method === "DELETE") {
+    return sendJson(res, 405, { error: "Account deletion is disabled." }, { Allow: "GET, POST, PUT" });
+  }
   if (req.method !== "GET" && !sameOrigin(req)) return sendJson(res, 403, { error: "Request origin was rejected." });
   if (url.pathname === "/api/register" && req.method === "POST") {
     if (!allowedAttempt(req, res)) return;
@@ -253,7 +286,8 @@ async function serveStatic(req, res, url) {
   const relative = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
   const file = path.resolve(ROOT, relative);
   if (file !== ROOT && !file.startsWith(ROOT + path.sep)) { res.writeHead(403); return res.end("Forbidden"); }
-  if (file === path.resolve(DATA_FILE) || file === path.resolve(DATA_FILE + ".tmp")) { res.writeHead(404); return res.end("Not found"); }
+  const dataRoot = path.resolve(DATA_DIR) + path.sep;
+  if (file === path.resolve(DATA_DIR) || file.startsWith(dataRoot)) { res.writeHead(404); return res.end("Not found"); }
   let stat;
   try { stat = await fs.promises.stat(file); } catch { res.writeHead(404); return res.end("Not found"); }
   if (!stat.isFile()) { res.writeHead(404); return res.end("Not found"); }
@@ -278,13 +312,36 @@ async function serveStatic(req, res, url) {
 }
 
 async function loadDb() {
-  await fs.promises.mkdir(DATA_DIR, { recursive: true });
-  try {
-    const loaded = JSON.parse(await fs.promises.readFile(DATA_FILE, "utf8"));
-    if (loaded && loaded.users && loaded.sessions) db = loaded;
-  } catch (error) {
-    if (error.code !== "ENOENT") console.error("Account database could not be loaded:", error.message);
+  if (IS_RAILWAY && !RAILWAY_VOLUME_DIR) {
+    throw new Error("Persistent account storage is required on Railway. Attach a Volume to this service before starting the app.");
   }
+  await fs.promises.mkdir(DATA_DIR, { recursive: true });
+  let loaded;
+  try {
+    loaded = parseAccountDatabase(await fs.promises.readFile(DATA_FILE, "utf8"), DATA_FILE);
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      try {
+        loaded = parseAccountDatabase(await fs.promises.readFile(BACKUP_FILE, "utf8"), BACKUP_FILE);
+        console.warn("Restoring the account database from its safety copy.");
+      } catch (backupError) {
+        if (backupError.code !== "ENOENT") throw backupError;
+        db = { users: {}, sessions: {} };
+        await saveDb();
+        return;
+      }
+    } else {
+      // Keep the damaged file for recovery instead of replacing it silently.
+      let backup;
+      try { backup = parseAccountDatabase(await fs.promises.readFile(BACKUP_FILE, "utf8"), BACKUP_FILE); }
+      catch { throw error; }
+      const quarantine = DATA_FILE + ".damaged-" + new Date().toISOString().replace(/[:.]/g, "-");
+      await fs.promises.rename(DATA_FILE, quarantine);
+      loaded = backup;
+      console.error("The damaged database was preserved; restoring the safety copy.");
+    }
+  }
+  db = loaded;
   pruneSessions();
   await saveDb();
 }

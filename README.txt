@@ -1,7 +1,9 @@
-Chess Trainer 7.1.22
+Chess Trainer 7.1.23
 
-General settings now manage your account. Your display name and picture are saved on the server.
-Board coordinates are in Design. Drag to place a piece immediately or click two squares to animate the move.
-The sidebar lists the host’s planned changes. A dismissible notice appears on each visit.
+Progress and game positions are stored on the signed-in account. The browser keeps only sign-in details and settings; progress changes are held in memory briefly while they sync. Unsynced offline changes are not saved.
 
-For Railway: mount a persistent volume at /app/.data so accounts and profile pictures survive redeploys. The server stores its account database at DATA_DIR (default: /app/.data). If you previously had an account but the user list is empty, the old database is not present on the current server. After deploying with persistent storage, sign in again or recreate the account; progress still saved in this browser is included when creating an account.
+Accounts are never removed by signing out. The server has no account deletion route; signing out expires only the session. The server keeps an atomic database file and a safety copy, refuses to replace a damaged database with an empty one, and restores from its safety copy when possible.
+
+Railway setup required before deployment: attach a persistent Volume to this service with mount path /app/.data. Railway supplies RAILWAY_VOLUME_MOUNT_PATH automatically; the server uses it. It intentionally refuses to start on Railway without an attached Volume, so account data is not silently written to temporary storage. Keep Railway volume backups enabled as protection against deleting or wiping the Volume in Railway.
+
+Local use: when not running on Railway, account data is stored in the app's .data folder.

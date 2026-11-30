@@ -3,12 +3,24 @@
   const $id = id => document.getElementById(id);
   const AUTH_CACHE_KEY = "ct_auth_cache";
   const LAST_USER_KEY = "ct_auth_last_user";
+  const ACCOUNT_PROGRESS_KEYS = new Set(["ct", "ct_game_sessions_v53", "ct_pvp_sessions", "ct_tactics_progress", "ct_tactics_session"]);
+  const nativeStorageGet = Storage.prototype.getItem;
+  const nativeStorageSet = Storage.prototype.setItem;
+  const nativeStorageRemove = Storage.prototype.removeItem;
+  let accountProgress = {};
+  for (const key of ACCOUNT_PROGRESS_KEYS) {
+    const legacyValue = nativeStorageGet.call(localStorage, key);
+    if (typeof legacyValue === "string" && legacyValue.length <= 220000) accountProgress[key] = legacyValue;
+    nativeStorageRemove.call(localStorage, key);
+  }
   let accountUser = null;
   let accountOffline = false;
   let syncTimer = null;
   let syncBusy = false;
   let syncAgain = false;
   let progressMuted = false;
+  let progressLoadedForAccount = false;
+  let accountProgressDirty = false;
   let puzzleRows = [];
   let puzzleById = new Map();
   let tacticProgress = { solved: 0, attempts: 0, misses: 0, streak: 0, bestStreak: 0, rating: 500, xp: 0, solvedIds: [] };
@@ -28,27 +40,19 @@
     try { return JSON.parse(localStorage.getItem(key) || ""); } catch (_) { return fallback; }
   }
   function collectProgress() {
-    const data = {};
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!/^ct(?:_|$)/.test(key || "") || /^ct_auth_/.test(key)) continue;
-      const value = localStorage.getItem(key);
-      if (typeof value === "string" && value.length <= 220000) data[key] = value;
-    }
-    return data;
+    return { ...accountProgress };
   }
   function writeProgress(data) {
     progressMuted = true;
     try {
-      const nativeSet = Storage.prototype.setItem;
-      const nativeRemove = Storage.prototype.removeItem;
-      for (let i = localStorage.length - 1; i >= 0; i--) {
-        const key = localStorage.key(i);
-        if (/^ct(?:_|$)/.test(key || "") && !/^ct_auth_/.test(key) && !Object.prototype.hasOwnProperty.call(data || {}, key)) nativeRemove.call(localStorage, key);
+      accountProgress = {};
+      for (const [key, value] of Object.entries(data || {})) {
+        if (ACCOUNT_PROGRESS_KEYS.has(key) && typeof value === "string" && value.length <= 220000) accountProgress[key] = value;
       }
-      Object.entries(data || {}).forEach(([key, value]) => {
-        if (/^ct(?:_|$)/.test(key) && !/^ct_auth_/.test(key) && typeof value === "string") nativeSet.call(localStorage, key, value);
-      });
+      // Remove progress written by older releases after it has been linked to
+      // the signed-in account. New progress stays in memory until sent to API.
+      for (const key of ACCOUNT_PROGRESS_KEYS) nativeStorageRemove.call(localStorage, key);
+      accountProgressDirty = false;
     } finally { progressMuted = false; }
   }
   function scheduleProgressSync() {
@@ -72,31 +76,47 @@
     return payload;
   }
   async function syncProgress() {
-    if (!accountUser || accountOffline) return;
+    if (!accountUser || accountOffline || !accountProgressDirty) return;
     if (syncBusy) { syncAgain = true; return; }
     syncBusy = true;
     try {
       await api("/api/progress", { method: "PUT", body: JSON.stringify({ progress: collectProgress() }) });
+      accountProgressDirty = false;
     } catch (error) {
-      setAuthStatus("Progress is saved on this device and will sync when the connection returns.", false, true);
+      setAuthStatus("Could not reach your account. Keep this page open and the progress will retry; it is not saved on this device.", false, true);
     } finally {
       syncBusy = false;
       if (syncAgain) { syncAgain = false; scheduleProgressSync(); }
     }
   }
-  const nativeStorageSet = Storage.prototype.setItem;
-  const nativeStorageRemove = Storage.prototype.removeItem;
+  Storage.prototype.getItem = function(key) {
+    const name = String(key);
+    if (this === localStorage && ACCOUNT_PROGRESS_KEYS.has(name)) {
+      return Object.prototype.hasOwnProperty.call(accountProgress, name) ? accountProgress[name] : null;
+    }
+    return nativeStorageGet.call(this, key);
+  };
   Storage.prototype.setItem = function(key, value) {
+    const name = String(key);
+    if (this === localStorage && ACCOUNT_PROGRESS_KEYS.has(name)) {
+      accountProgress[name] = String(value);
+      if (!progressMuted && accountUser && !accountOffline) { accountProgressDirty = true; scheduleProgressSync(); }
+      return;
+    }
     nativeStorageSet.call(this, key, value);
-    if (this === localStorage && !/^ct_auth_/.test(String(key)) && /^ct(?:_|$)/.test(String(key))) scheduleProgressSync();
   };
   Storage.prototype.removeItem = function(key) {
+    const name = String(key);
+    if (this === localStorage && ACCOUNT_PROGRESS_KEYS.has(name)) {
+      delete accountProgress[name];
+      if (!progressMuted && accountUser && !accountOffline) { accountProgressDirty = true; scheduleProgressSync(); }
+      return;
+    }
     nativeStorageRemove.call(this, key);
-    if (this === localStorage && !/^ct_auth_/.test(String(key)) && /^ct(?:_|$)/.test(String(key))) scheduleProgressSync();
   };
 
   function buildGate() {
-    const html = '<div id="ctAuthGate" hidden><section class="ct-auth-card" role="dialog" aria-modal="true" aria-labelledby="ctAuthTitle"><div class="ct-auth-brand"><div class="ct-auth-mark" aria-hidden="true">♞</div><div><h2 id="ctAuthTitle">Your chess trainer</h2><p>Sign in to keep your progress with your account.</p></div></div><div class="ct-auth-tabs" data-active="login"><span class="ct-auth-tab-indicator" aria-hidden="true"></span><button type="button" class="active" data-auth-tab="login">Sign in</button><button type="button" data-auth-tab="register">Create account</button></div><form id="ctAuthForm" class="ct-auth-fields"><label>Username<input id="ctAuthUsername" name="username" maxlength="24" autocomplete="username" required pattern="[A-Za-z0-9._-]{3,24}" title="Use only letters, numbers, dots, hyphens, and underscores (3–24 characters)."><small id="ctUsernameHelp" class="ct-auth-field-note">3–24 characters: letters, numbers, dots, hyphens, or underscores.</small></label><label id="ctDisplayNameWrap" hidden>Display name<input id="ctAuthDisplayName" name="displayName" maxlength="32" autocomplete="nickname"></label><label>Password<input id="ctAuthPassword" name="password" type="password" minlength="8" maxlength="128" pattern="[A-Za-z0-9._-]{8,128}" title="Use 8–128 letters, numbers, dots, hyphens, or underscores." autocomplete="current-password" required><small id="ctPasswordHelp" class="ct-auth-field-note">8–128 characters: letters, numbers, dots, hyphens, or underscores.</small></label><label class="ct-auth-remember"><input id="ctRemember30" type="checkbox" checked><span>Keep me signed in on this device for 30 days</span></label><button id="ctAuthSubmit" class="ct-auth-submit" type="submit">Sign in</button><p id="ctAuthStatus" class="ct-auth-status" role="status" aria-live="polite"></p><p class="ct-auth-note">Use a nickname for your display name. Other signed-in players can see your display name and username. Your password is stored in a protected form and is never shown.</p></form></section></div>';
+    const html = '<div id="ctAuthGate" hidden><section class="ct-auth-card" role="dialog" aria-modal="true" aria-labelledby="ctAuthTitle"><div class="ct-auth-brand"><div class="ct-auth-mark" aria-hidden="true">♞</div><div><h2 id="ctAuthTitle">Your chess trainer</h2><p>Sign in to keep your progress with your account.</p></div></div><div class="ct-auth-tabs" data-active="login"><span class="ct-auth-tab-indicator" aria-hidden="true"></span><button type="button" class="active" data-auth-tab="login">Sign in</button><button type="button" data-auth-tab="register">Create account</button></div><form id="ctAuthForm" class="ct-auth-fields"><label>Username<input id="ctAuthUsername" name="username" maxlength="24" autocomplete="username" required pattern="[A-Za-z0-9._-]{3,24}" title="Use only letters, numbers, dots, hyphens, and underscores (3–24 characters)."><small id="ctUsernameHelp" class="ct-auth-field-note">3–24 characters: letters, numbers, dots, hyphens, or underscores.</small></label><label id="ctDisplayNameWrap" hidden>Display name<input id="ctAuthDisplayName" name="displayName" maxlength="32" autocomplete="nickname"></label><label>Password<input id="ctAuthPassword" name="password" type="password" minlength="8" maxlength="128" pattern="[A-Za-z0-9._-]{8,128}" title="Use 8–128 letters, numbers, dots, hyphens, or underscores." autocomplete="current-password" required><small id="ctPasswordHelp" class="ct-auth-field-note">8–128 characters: letters, numbers, dots, hyphens, or underscores.</small></label><label class="ct-auth-remember"><input id="ctRemember30" type="checkbox" checked><span>Keep me signed in on this device for 30 days</span></label><button id="ctAuthSubmit" class="ct-auth-submit" type="submit">Sign in</button><p id="ctAuthStatus" class="ct-auth-status" role="status" aria-live="polite"></p><p class="ct-auth-note">Your progress is saved to your account and follows you between devices. Other players can see your display name and username. Unsynced offline changes are held only while this page stays open.</p></form></section></div>';
     document.body.insertAdjacentHTML("afterbegin", html);
     $id("ctAuthGate").hidden = true;
     $id("ctAuthGate").querySelectorAll("[data-auth-tab]").forEach(button => {
@@ -182,23 +202,21 @@
       };
       const result = await api(register ? "/api/register" : "/api/login", { method: "POST", body: JSON.stringify(payload) });
       const priorName = localStorage.getItem(LAST_USER_KEY);
-      const changingAccount = !register && priorName && priorName !== result.user.username.toLowerCase();
-      if (!register && changingAccount) {
-        writeProgress(result.progress || {});
-      } else if (!register && Object.keys(result.progress || {}).length) {
-        writeProgress(result.progress);
-      } else if (!register && Object.keys(collectProgress()).length) {
-        await api("/api/progress", { method: "PUT", body: JSON.stringify({ progress: collectProgress() }) });
+      let accountData = result.progress || {};
+      const sameAccountOnDevice = priorName === result.user.username.toLowerCase();
+      if (!register && sameAccountOnDevice && !Object.keys(accountData).length && Object.keys(collectProgress()).length) {
+        // One-time migration from the old device-only save into this account.
+        accountData = collectProgress();
+        await api("/api/progress", { method: "PUT", body: JSON.stringify({ progress: accountData }) });
       }
+      writeProgress(accountData);
+      progressLoadedForAccount = true;
       setAuthUser(result.user, payload.remember, false);
+      await restoreAccountProgress();
       setAuthStatus(register ? "Account created. Your progress is linked to this account." : "Signed in. Your saved progress is ready.", true);
       await updateAccountPanel();
-      if (!register && priorName && priorName !== result.user.username.toLowerCase()) location.reload();
-      else if (!register && Object.keys(result.progress || {}).length) location.reload();
-      else {
-        try { localStorage.setItem(LAST_USER_KEY, result.user.username.toLowerCase()); } catch (_) {}
-        scheduleProgressSync();
-      }
+      try { localStorage.setItem(LAST_USER_KEY, result.user.username.toLowerCase()); } catch (_) {}
+      scheduleProgressSync();
     } catch (error) {
       setAuthStatus(error.message, false);
     } finally {
@@ -427,7 +445,23 @@
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && accountUser) scheduleProgressSync(); });
     window.addEventListener("online", async () => {
       if (!accountUser) return;
-      try { const result = await api("/api/me"); setAuthUser(result.user, false, false, true); await syncProgress(); await updateAccountPanel(); } catch (_) {}
+      try {
+        const previous = localStorage.getItem(LAST_USER_KEY);
+        const result = await api("/api/me");
+        const fetched = await api("/api/progress");
+        let data = fetched.progress || {};
+        if (previous === result.user.username.toLowerCase() && progressLoadedForAccount && accountProgressDirty) {
+          data = collectProgress();
+          await api("/api/progress", { method: "PUT", body: JSON.stringify({ progress: data }) });
+        }
+        writeProgress(data);
+        progressLoadedForAccount = true;
+        setAuthUser(result.user, false, false, true);
+        await restoreAccountProgress();
+        await updateAccountPanel();
+      } catch (error) {
+        if (error.status === 401) { progressLoadedForAccount = false; showGate(); }
+      }
     });
   }
 
@@ -499,13 +533,12 @@
     try { if (!accountOffline) await api("/api/logout", { method: "POST", body: "{}" }); } catch (_) {}
     accountUser = null;
     accountOffline = false;
+    accountProgress = {};
+    accountProgressDirty = false;
+    progressLoadedForAccount = false;
     progressMuted = true;
-    try {
-      for (let i = localStorage.length - 1; i >= 0; i--) {
-        const key = localStorage.key(i);
-        if (/^ct(?:_|$)/.test(key || "")) nativeStorageRemove.call(localStorage, key);
-      }
-    } finally { progressMuted = false; }
+    try { nativeStorageRemove.call(localStorage, AUTH_CACHE_KEY); }
+    finally { progressMuted = false; }
     location.reload();
   }
 
@@ -865,56 +898,64 @@
     $id("ctTacticFeedback").textContent = "Line shown. Study the final pattern, then try another puzzle.";
     $id("ctTacticFeedback").className = "ct-tactic-feedback";
   }
+  async function restoreAccountProgress() {
+    persistenceEnabled = true;
+    st = { d: 0, p: 0, xp: 0, run: 0, best: 0, ...readJson("ct", {}) };
+    gameSnapshots = readJson("ct_game_sessions_v53", {}) || {};
+    pvpSaved = readJson("ct_pvp_sessions", { local: null, online: null }) || { local: null, online: null };
+    tacticProgress = { solved: 0, attempts: 0, misses: 0, streak: 0, bestStreak: 0, rating: 500, xp: 0, solvedIds: [], ...readJson("ct_tactics_progress", {}) };
+    updateTacticStats();
+    renderJourney();
+    const mode = localStorage.getItem("ct_active_mode") || "trainer";
+    if (mode === "tactics") { await showTactics(); return; }
+    if (mode === "settings") { showSettingsMode(); return; }
+    if (mode === "planned") { showPlanned(); return; }
+    if (mode === "users") { showUsers(); return; }
+    if (["trainer", "middle", "end", "bot"].includes(mode) && gameSnapshots[mode] && restoreMode(mode)) return;
+    showTrainerMode();
+  }
   async function bootAccount() {
     const cached = readJson(AUTH_CACHE_KEY, null);
     try {
       const previous = localStorage.getItem(LAST_USER_KEY);
       const result = await api("/api/me");
-      setAuthUser(result.user, false, false, true);
       const progressResult = await api("/api/progress");
-      const remote = progressResult.progress || {};
-      const changedUser = previous && previous !== result.user.username.toLowerCase();
-      if (changedUser) {
-        writeProgress(remote);
-        location.reload();
-        return;
+      let remote = progressResult.progress || {};
+      const sameAccountOnDevice = previous === result.user.username.toLowerCase();
+      if (!Object.keys(remote).length && sameAccountOnDevice && Object.keys(collectProgress()).length) {
+        // Move a legacy save for this same username into the account once.
+        remote = collectProgress();
+        await api("/api/progress", { method: "PUT", body: JSON.stringify({ progress: remote }) });
       }
-      if (Object.keys(remote).length) {
-        const local = collectProgress();
-        if (Object.keys(local).length !== Object.keys(remote).length || Object.entries(remote).some(([key, value]) => local[key] !== value)) {
-          writeProgress(remote);
-          location.reload();
-          return;
-        }
-      } else if (Object.keys(collectProgress()).length) {
-        await api("/api/progress", { method: "PUT", body: JSON.stringify({ progress: collectProgress() }) });
-      }
+      writeProgress(remote);
+      progressLoadedForAccount = true;
       setAuthUser(result.user, true, false, true);
+      await restoreAccountProgress();
       await updateAccountPanel();
-      const lastMode = localStorage.getItem("ct_active_mode");
-      if (lastMode === "tactics") showTactics();
-      else if (lastMode === "settings") showSettingsMode();
-      else if (lastMode === "planned") showPlanned();
-      else if (lastMode === "users") showUsers();
     } catch (error) {
       if (navigator.onLine && error.status === 401) {
-        // Keep local progress in place and ask for a fresh sign-in. If the
-        // server has no account record, the user can create it again and the
-        // registration form will include the progress still saved on-device.
+        // Keep the old save in memory for the sign-in/register migration form.
         showGate();
         if (cached && cached.user) $id("ctAuthUsername").value = cached.user.username;
-        setAuthStatus("Please sign in again or create your account. Progress saved on this device stays available.", false, true);
+        setAuthStatus("Please sign in again or create your account. Older progress will be linked when you register.", false, true);
         return;
       }
       if (cached && cached.user && cached.remembered !== false && cached.expiresAt > Date.now()) {
         setAuthUser(cached.user, false, true, true);
+        // No private progress is loaded from browser storage while offline.
+        accountProgress = {};
+        accountProgressDirty = false;
+        st = { d: 0, p: 0, xp: 0, run: 0, best: 0 };
+        gameSnapshots = {};
+        pvpSaved = { local: null, online: null };
+        tacticProgress = { solved: 0, attempts: 0, misses: 0, streak: 0, bestStreak: 0, rating: 500, xp: 0, solvedIds: [] };
+        updateTacticStats(); renderJourney();
         if (localStorage.getItem("ct_active_mode") === "tactics") {
           await loadTacticData();
-          const saved = readJson("ct_tactics_session", null);
-          const puzzle = saved && puzzleById.get(saved.puzzleId);
-          if (puzzle) startTacticPuzzle(puzzle, saved);
+          loadNewTactic(false);
         } else if (localStorage.getItem("ct_active_mode") === "planned") showPlanned();
         else if (localStorage.getItem("ct_active_mode") === "users") showUsers();
+        else showTrainerMode();
       } else showGate();
     }
   }
