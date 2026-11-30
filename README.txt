@@ -1,4 +1,4 @@
-Chess Trainer 7.1.23
+Chess Trainer 7.1.24
 
 Progress and game positions are stored on the signed-in account. The browser keeps only sign-in details and settings; progress changes are held in memory briefly while they sync. Unsynced offline changes are not saved.
 
