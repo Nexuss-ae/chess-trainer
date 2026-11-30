@@ -203,7 +203,8 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { user: ownProfile(user) });
   }
   if (url.pathname === "/api/users" && req.method === "GET") {
-    const users = Object.values(db.users).map(publicUser).sort((a, b) =>
+    // Public profiles are visible; credentials and progress stay private.
+    const users = Object.values(db.users).map(ownProfile).sort((a, b) =>
       a.displayName.localeCompare(b.displayName, undefined, { sensitivity: "base" }) ||
       a.username.localeCompare(b.username, undefined, { sensitivity: "base" }));
     return sendJson(res, 200, { users });

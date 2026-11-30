@@ -64,7 +64,11 @@
       headers: { "Content-Type": "application/json", ...(options && options.headers || {}) }
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload.error || "The request could not be completed.");
+    if (!response.ok) {
+      const error = new Error(payload.error || "The request could not be completed.");
+      error.status = response.status;
+      throw error;
+    }
     return payload;
   }
   async function syncProgress() {
@@ -223,9 +227,13 @@
     const form = $id("ctProfileForm");
     if (!form) return;
     const offline = !navigator.onLine || accountOffline;
-    form.querySelector("fieldset").disabled = !accountUser || offline || profileSaving;
-    $id("ctSaveProfile").disabled = profileReading;
-    $id("ctRemovePhoto").disabled = !draftAvatar && !profileReading;
+    // Keep the picture picker usable for a locally cached account while offline.
+    // Only saving needs the server connection; disabling the fieldset made the
+    // native file chooser appear available while silently blocking its click.
+    $id("ctProfileName").disabled = !accountUser || offline || profileSaving;
+    $id("ctProfileFile").disabled = !accountUser || profileSaving || profileReading;
+    $id("ctSaveProfile").disabled = !accountUser || offline || profileReading || profileSaving;
+    $id("ctRemovePhoto").disabled = !accountUser || offline || !draftAvatar || profileReading || profileSaving;
     $id("ctProfileOffline").hidden = !offline;
   }
   function resetProfileEditor() {
@@ -264,20 +272,20 @@
     $id("generalView").innerHTML = `
       <form id="ctProfileForm" class="ct-profile-form">
         <h3>Your account</h3>
-        <fieldset disabled>
+        <fieldset>
           <div class="ct-profile-identity">
             <span id="ctProfileAvatar" class="ct-avatar" aria-hidden="true"></span>
             <div><strong id="ctProfileUsername"></strong><small>Username</small></div>
           </div>
           <label>Display name<input id="ctProfileName" maxlength="32" required autocomplete="nickname"></label>
           <label>Profile picture<input id="ctProfileFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
-          <small>Your picture appears in your settings and sidebar.</small>
+          <small>Your display name and picture appear in the user list and sidebar.</small>
           <div class="ct-profile-actions">
             <button id="ctSaveProfile" class="primary" type="submit">Save changes</button>
             <button id="ctRemovePhoto" type="button">Remove picture</button>
           </div>
         </fieldset>
-        <small id="ctProfileOffline" hidden>Connect to the internet to edit your profile.</small>
+        <small id="ctProfileOffline" hidden>You can choose a picture here, then connect to save your profile changes.</small>
         <p id="ctProfileStatus" role="status"></p>
       </form>
       <button type="button" id="ctLogout" class="ct-logout">Sign out</button>`;
@@ -324,6 +332,7 @@
           body: JSON.stringify({ displayName: $id("ctProfileName").value.trim(), avatar: draftAvatar })
         });
         setAuthUser(result.user, false, false, true);
+        await refreshPublicUsers();
         status.textContent = "Profile saved.";
       } catch (error) { status.textContent = error.message; }
       finally { profileSaving = false; updateProfileControls(); }
@@ -422,21 +431,66 @@
     });
   }
 
+  function renderSiteUsers(list, users, offline) {
+    list.replaceChildren();
+    if (!users.length) {
+      const empty = document.createElement("span");
+      empty.className = "ct-user-empty";
+      empty.textContent = "No accounts yet.";
+      list.append(empty);
+      return;
+    }
+    users.forEach(user => {
+      const isSelf = !!accountUser && user.username.toLowerCase() === accountUser.username.toLowerCase();
+      const row = document.createElement("div");
+      row.className = "ct-user-row" + (isSelf ? " is-self" : "");
+      const avatar = document.createElement("span");
+      avatar.className = "ct-user-avatar";
+      avatar.setAttribute("aria-hidden", "true");
+      drawAvatar(avatar, user.avatar, user.displayName || user.username);
+      const names = document.createElement("span");
+      names.className = "ct-user-names";
+      const display = document.createElement("strong");
+      display.textContent = user.displayName || user.username;
+      const username = document.createElement("small");
+      username.textContent = "@" + user.username;
+      names.append(display, username);
+      row.append(avatar, names);
+      if (isSelf) {
+        const badge = document.createElement("span");
+        badge.className = "ct-user-you";
+        badge.textContent = "You";
+        row.append(badge);
+      }
+      list.append(row);
+    });
+    if (offline) {
+      const note = document.createElement("span");
+      note.className = "ct-user-empty";
+      note.textContent = "You are offline, so only your saved profile is shown.";
+      list.append(note);
+    }
+  }
   async function loadSiteUsers(list) {
     if (!list) return;
-    if (!navigator.onLine) { list.innerHTML = '<span class="ct-user-empty">Connect to the internet to load all users.</span>'; return; }
+    if (!navigator.onLine || accountOffline) {
+      renderSiteUsers(list, accountUser ? [accountUser] : [], true);
+      return;
+    }
     list.innerHTML = '<span class="ct-user-empty">Loading users…</span>';
     try {
       const result = await api("/api/users");
-      const users = Array.isArray(result.users) ? result.users : [];
-      list.replaceChildren();
-      if (!users.length) { const empty = document.createElement("span"); empty.className = "ct-user-empty"; empty.textContent = "No accounts yet."; list.append(empty); return; }
-      users.forEach(user => {
-        const row = document.createElement("div"); row.className = "ct-user-row";
-        const display = document.createElement("strong"); display.textContent = user.displayName;
-        const username = document.createElement("small"); username.textContent = "@" + user.username;
-        row.append(display, username); list.append(row);
-      });
+      const usersByName = new Map((Array.isArray(result.users) ? result.users : [])
+        .filter(user => user && typeof user.username === "string")
+        .map(user => [user.username.toLowerCase(), user]));
+      // Include the signed-in profile even if an older server response omits it.
+      if (accountUser && !usersByName.has(accountUser.username.toLowerCase())) {
+        usersByName.set(accountUser.username.toLowerCase(), accountUser);
+      }
+      const users = [...usersByName.values()].sort((a, b) =>
+        (a.displayName || a.username).localeCompare(b.displayName || b.username, undefined, { sensitivity: "base" }) ||
+        a.username.localeCompare(b.username, undefined, { sensitivity: "base" }));
+      renderSiteUsers(list, users, false);
     } catch (_) { list.innerHTML = '<span class="ct-user-empty">Could not reach the user list. Make sure the latest server package is deployed.</span>'; }
   }
   async function refreshPublicUsers() { await loadSiteUsers($id("ctPublicUserList")); }
@@ -843,6 +897,15 @@
       else if (lastMode === "planned") showPlanned();
       else if (lastMode === "users") showUsers();
     } catch (error) {
+      if (navigator.onLine && error.status === 401) {
+        // Keep local progress in place and ask for a fresh sign-in. If the
+        // server has no account record, the user can create it again and the
+        // registration form will include the progress still saved on-device.
+        showGate();
+        if (cached && cached.user) $id("ctAuthUsername").value = cached.user.username;
+        setAuthStatus("Please sign in again or create your account. Progress saved on this device stays available.", false, true);
+        return;
+      }
       if (cached && cached.user && cached.remembered !== false && cached.expiresAt > Date.now()) {
         setAuthUser(cached.user, false, true, true);
         if (localStorage.getItem("ct_active_mode") === "tactics") {
