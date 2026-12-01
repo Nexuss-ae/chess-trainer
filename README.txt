@@ -1,4 +1,4 @@
-Chess Trainer 7.4.0
+Chess Trainer 7.5.1
 
 Progress and game positions are stored on the signed-in account. The browser keeps only sign-in details and settings; progress changes are held in memory briefly while they sync. Unsynced offline changes are not saved.
 
@@ -13,4 +13,8 @@ Appearance: under Settings > Design > Background, select one of the eight bundle
 
 The classic green board uses Chess.com’s Neo pieces, bundled locally from https://images.chesscomfiles.com/chess-themes/pieces/neo/150/. The layout is modeled on https://www.chess.com/play/computer. Background photos were supplied for this project.
 
-Design studio: Black & white selects Glossy glass. Adjust board transparency from 0 to 100 percent, switch between Neo and Classic Ink under Pieces and customize accent and panel tint under Interface. These settings are kept on this device. Classic Ink uses the supplied piece artwork, with matching queen glyphs added to complete the collection.
+Design studio: Black & white selects Glossy glass. Adjust board transparency from 0 to 100 percent, switch between Neo and Classic Ink under Pieces and customize accent and panel tint under Interface. These settings are kept on this device. Classic Ink uses the supplied board references for all twelve pieces.
+
+The player rows show recorded captures by color and the material lead on the current board (pawn 1, knight or bishop 3, rook 5, queen 9). The board centers automatically when the side panel is empty.
+
+Right-click to cancel a selected piece, a drag in progress or a pending promotion. The piece returns to its starting square, and releasing the mouse keeps the position as it was before the gesture.

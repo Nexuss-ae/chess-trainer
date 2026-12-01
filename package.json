@@ -1,6 +1,6 @@
 {
   "name": "chess-trainer-accounts-tactics",
-  "version": "7.4.0",
+  "version": "7.5.1",
   "private": true,
   "description": "Chess trainer with offline tactics and account based progress",
   "scripts": {

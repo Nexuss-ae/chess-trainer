@@ -14,6 +14,7 @@
     nativeStorageRemove.call(localStorage, key);
   }
   let accountUser = null;
+  window.getBoardPlayerProfile = () => accountUser;
   let accountOffline = false;
   let syncTimer = null;
   let syncBusy = false;
@@ -164,6 +165,7 @@
   function setAuthUser(user, remember, offline, preserveExpiry) {
     const profileChanged = !accountUser || accountUser.username !== user.username || accountUser.displayName !== user.displayName || accountUser.avatar !== user.avatar;
     accountUser = user;
+    if (profileChanged) refreshBoardProfiles();
     accountOffline = !!offline;
     if (profileChanged) resetProfileEditor();
     else updateProfileControls();
@@ -679,7 +681,10 @@
       tacticLine = savedSession.line || puzzle.moves.slice(1);
       tacticMoveIndex = savedSession.moveIndex || 0;
       tacticPlayerColor = savedSession.playerColor || "w";
-      g = new Chess(savedSession.fen || puzzle.fen);
+      const replay = new Chess(puzzle.fen);
+      const played = [puzzle.moves[0], ...tacticLine.slice(0,tacticMoveIndex)];
+      const valid = played.every(uci => applyUci(replay,uci));
+      g = valid && replay.fen() === savedSession.fen ? replay : new Chess(savedSession.fen || puzzle.fen);
     } else {
       const position = loadPuzzlePosition(puzzle);
       if (!position) { tacticInvalidIds.add(puzzle.id); if (tacticInvalidIds.size >= puzzleRows.length) { $id("ctTacticPrompt").textContent = "Puzzle positions could not be loaded."; $id("ctTacticFeedback").textContent = "The available positions were invalid. Refresh the puzzle data and try again."; return; } return loadNewTactic(true); }

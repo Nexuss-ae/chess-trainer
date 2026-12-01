@@ -14,7 +14,12 @@ window.TrainerAppearance = (() => {
   let collection = "classic";
 
   function piecePath(side, type, set = collection) {
-    return "./assets/pieces/" + (set === "ink" ? "ink/" : "") + side + type + ".png";
+    const piece = side + type;
+    if (set === "ink") {
+      const extension = side === "w" ? ".svg" : ".png";
+      return "./assets/pieces/ink/" + piece + extension + "?v=7.5.1";
+    }
+    return "./assets/pieces/" + piece + ".png";
   }
 
   function contrastText(hex) {
