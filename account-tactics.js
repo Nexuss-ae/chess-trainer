@@ -414,11 +414,7 @@
 
     planned.innerHTML = `<div class="cardhead"><h2 class="cardtitle">Host to-do list</h2></div>
       <ul class="ct-host-tasks">
-        <li>Fix the remaining bugs in piece movement and move animations.</li>
-        <li>Make playing on the board feel smoother and more comfortable.</li>
-        <li><strong>Under consideration</strong> · Let players choose between different piece designs.</li>
-        <li>Fix the issue that sometimes prevents the site from loading.</li>
-        <li>Make the trainer open and work reliably offline after the first visit.</li>
+        <li>If you have any suggestions, please tell Miko.</li>
       </ul>`;
     $id("pn").append(planned);
     const usersPage = document.createElement("section");
@@ -734,7 +730,7 @@
     if (puzzleRows.length) return true;
     $id("ctTacticPrompt").textContent = "Loading checked puzzle lines…";
     try {
-      const response = await fetch("./tactics.json", { cache: "force-cache" });
+      const response = await fetch("./tactics.json?v=7.5.2", { cache: "force-cache" });
       if (!response.ok) throw new Error("Puzzle set could not be loaded.");
       puzzleRows = await response.json();
       puzzleById = new Map(puzzleRows.map(p => [p.id, p]));
@@ -757,6 +753,7 @@
     setActiveMode("tactics");
     try { localStorage.setItem("ct_active_mode", "tactics"); } catch (_) {}
     await loadTacticData();
+    if (activeMode !== "tactics") return;
     if (!puzzleRows.length) { g = new Chess(); R = { col: "w", name: "Tactics", lines: [] }; render(); return; }
     let saved = readJson("ct_tactics_session", null);
     const savedPuzzle = saved && puzzleById.get(saved.puzzleId);
@@ -971,7 +968,11 @@
   function showUsers() {
     savePvpBeforeSwitch();
     if (botTimer) { clearTimeout(botTimer); botTimer = null; }
-    if (activeMode === "tactics") { saveTacticSession(); if (tacticAutoTimer) { clearTimeout(tacticAutoTimer); tacticAutoTimer = null; busy = false; } }
+    if (activeMode === "tactics") {
+      saveTacticSession();
+      document.body.classList.remove("tactics-mode");
+      if (tacticAutoTimer) { clearTimeout(tacticAutoTimer); tacticAutoTimer = null; busy = false; }
+    }
     activeMode = "users"; botMode = false; freeMode = false; localMode = false; directMode = false; onlineMode = false;
     document.body.classList.remove("settings-mode", "scenario-mode", "bot-mode", "course-mode", "local-mode", "online-mode", "direct-mode", "free-mode", "tactics-mode", "planned-mode");
     document.body.classList.add("users-mode");
@@ -1007,7 +1008,11 @@
     }
     if (activeMode === "planned") document.body.classList.remove("planned-mode");
     if (activeMode === "users") document.body.classList.remove("users-mode");
-    if (activeMode === "tactics") { saveTacticSession(); if (tacticAutoTimer) { clearTimeout(tacticAutoTimer); tacticAutoTimer = null; busy = false; } }
+    if (activeMode === "tactics") {
+      saveTacticSession();
+      document.body.classList.remove("tactics-mode");
+      if (tacticAutoTimer) { clearTimeout(tacticAutoTimer); tacticAutoTimer = null; busy = false; }
+    }
     if (previousModeHandler) previousModeHandler.call(this, event);
     const selected = event.target.closest("button[data-mode]");
     if (selected && ["settings", "tactics", "planned", "users"].includes(selected.dataset.mode)) {

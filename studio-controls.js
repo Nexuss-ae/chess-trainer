@@ -17,9 +17,9 @@ window.TrainerAppearance = (() => {
     const piece = side + type;
     if (set === "ink") {
       const extension = side === "w" ? ".svg" : ".png";
-      return "./assets/pieces/ink/" + piece + extension + "?v=7.5.1";
+      return "./assets/pieces/ink/" + piece + extension + "?v=7.5.2";
     }
-    return "./assets/pieces/" + piece + ".png";
+    return "./assets/pieces/" + piece + ".png?v=7.5.2";
   }
 
   function contrastText(hex) {

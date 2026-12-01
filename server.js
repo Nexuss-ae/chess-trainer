@@ -5,6 +5,7 @@ const crypto = require("node:crypto");
 const zlib = require("node:zlib");
 
 const ROOT = __dirname;
+const APP_VERSION = require("./package.json").version;
 const IS_RAILWAY = !!(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID || process.env.RAILWAY_SERVICE_ID);
 const RAILWAY_VOLUME_DIR = process.env.RAILWAY_VOLUME_MOUNT_PATH || "";
 const DATA_DIR = RAILWAY_VOLUME_DIR || process.env.DATA_DIR || path.join(ROOT, ".data");
@@ -301,6 +302,7 @@ async function serveStatic(req, res, url) {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Cache-Control": name === "index.html" || name === "service-worker.js" ? "no-cache" : "public, max-age=86400",
+    "X-Chess-Version": APP_VERSION,
     ...(gzip ? { "Content-Encoding": "gzip", "Vary": "Accept-Encoding" } : {}),
     ...(name === "service-worker.js" ? { "Service-Worker-Allowed": "/" } : {})
   });

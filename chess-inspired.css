@@ -59,7 +59,7 @@ main header h1 { color: var(--text); font-size: clamp(20px,2.4vw,30px); letter-s
 main header .brand { gap: 12px; }
 body[data-page-background^="photo-"] main header h1 { color: white; text-shadow: 0 1px 5px #000,0 1px 14px #0009; }
 .brandmark,.sidebar-head .brandmark,.ct-auth-mark {
-  background: #81b64c url("./assets/pieces/wn.png") center / 88% no-repeat;
+  background: #81b64c url("./assets/pieces/wn.png?v=7.5.2") center / 88% no-repeat;
   border: 0; border-radius: 9px; box-shadow: none; font-size: 0;
 }
 .app-sidebar { background: #262522; }
@@ -152,6 +152,6 @@ body[data-material="smooth"] :is(#board,#designPreviewBoard) .sq:not(.check):not
 .ct-auth-submit { margin-bottom: 3px; }
 @media(min-width:780px) {
   .ct-auth-card { display: grid; width: min(860px,100%); grid-template-columns: minmax(0,.94fr) minmax(0,1fr); column-gap: 36px; padding: 34px 34px 28px 0; }
-  .ct-auth-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc((100% - 70px)*.4845); background: #141414 url("./assets/backgrounds/silver-chess.jpg") center / cover no-repeat; }
+  .ct-auth-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc((100% - 70px)*.4845); background: #141414 url("./assets/backgrounds/silver-chess.jpg?v=7.5.2") center / cover no-repeat; }
   .ct-auth-card>* { grid-column: 2; }
 }
